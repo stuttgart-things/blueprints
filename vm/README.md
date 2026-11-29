@@ -861,7 +861,7 @@ execute-ansible \
 ```bash
 # EXAMPLE 2
 
-dagger call -m github.com/stuttgart-things/blueprints/vm@v1.34.0 execute-ansible \
+dagger call -m github.com/stuttgart-things/blueprints/vm@v3.12.4 execute-ansible \
 --playbooks "sthings.rke.k3s" \
 --hosts "192.168.1.40" \
 --ssh-user=env:SSH_USER \

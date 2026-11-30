@@ -7,28 +7,28 @@
   "dependencies": [
     {
       "name": "crane",
-      "source": "github.com/stuttgart-things/dagger/crane@v0.141.3",
-      "pin": "7fd8309338eb2f439af26948a9b29825d79bec0f"
+      "source": "github.com/stuttgart-things/dagger/crane@v0.142.1",
+      "pin": "c1608d40dffb7a4b2d8082f29508f9d0ab8c20a1"
     },
     {
       "name": "docker",
-      "source": "github.com/stuttgart-things/dagger/docker@v0.141.3",
-      "pin": "7fd8309338eb2f439af26948a9b29825d79bec0f"
+      "source": "github.com/stuttgart-things/dagger/docker@v0.142.1",
+      "pin": "c1608d40dffb7a4b2d8082f29508f9d0ab8c20a1"
     },
     {
       "name": "helm",
-      "source": "github.com/stuttgart-things/dagger/helm@v0.141.3",
-      "pin": "7fd8309338eb2f439af26948a9b29825d79bec0f"
+      "source": "github.com/stuttgart-things/dagger/helm@v0.142.1",
+      "pin": "c1608d40dffb7a4b2d8082f29508f9d0ab8c20a1"
     },
     {
       "name": "kubernetes",
-      "source": "github.com/stuttgart-things/dagger/kubernetes@v0.141.3",
-      "pin": "7fd8309338eb2f439af26948a9b29825d79bec0f"
+      "source": "github.com/stuttgart-things/dagger/kubernetes@v0.142.1",
+      "pin": "c1608d40dffb7a4b2d8082f29508f9d0ab8c20a1"
     },
     {
       "name": "trivy",
-      "source": "github.com/stuttgart-things/dagger/trivy@v0.141.3",
-      "pin": "7fd8309338eb2f439af26948a9b29825d79bec0f"
+      "source": "github.com/stuttgart-things/dagger/trivy@v0.142.1",
+      "pin": "c1608d40dffb7a4b2d8082f29508f9d0ab8c20a1"
     }
   ],
   "disableDefaultFunctionCaching": true

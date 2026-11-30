@@ -7,8 +7,8 @@
   "dependencies": [
     {
       "name": "ansible",
-      "source": "github.com/stuttgart-things/dagger/ansible@v0.141.3",
-      "pin": "7fd8309338eb2f439af26948a9b29825d79bec0f"
+      "source": "github.com/stuttgart-things/dagger/ansible@v0.142.1",
+      "pin": "c1608d40dffb7a4b2d8082f29508f9d0ab8c20a1"
     },
     {
       "name": "configuration",
@@ -16,23 +16,23 @@
     },
     {
       "name": "git",
-      "source": "github.com/stuttgart-things/dagger/git@v0.141.3",
-      "pin": "7fd8309338eb2f439af26948a9b29825d79bec0f"
+      "source": "github.com/stuttgart-things/dagger/git@v0.142.1",
+      "pin": "c1608d40dffb7a4b2d8082f29508f9d0ab8c20a1"
     },
     {
       "name": "go",
-      "source": "github.com/stuttgart-things/dagger/go@v0.141.3",
-      "pin": "7fd8309338eb2f439af26948a9b29825d79bec0f"
+      "source": "github.com/stuttgart-things/dagger/go@v0.142.1",
+      "pin": "c1608d40dffb7a4b2d8082f29508f9d0ab8c20a1"
     },
     {
       "name": "kcl",
-      "source": "github.com/stuttgart-things/dagger/kcl@v0.141.3",
-      "pin": "7fd8309338eb2f439af26948a9b29825d79bec0f"
+      "source": "github.com/stuttgart-things/dagger/kcl@v0.142.1",
+      "pin": "c1608d40dffb7a4b2d8082f29508f9d0ab8c20a1"
     },
     {
       "name": "kubernetes",
-      "source": "github.com/stuttgart-things/dagger/kubernetes@v0.141.3",
-      "pin": "7fd8309338eb2f439af26948a9b29825d79bec0f"
+      "source": "github.com/stuttgart-things/dagger/kubernetes@v0.142.1",
+      "pin": "c1608d40dffb7a4b2d8082f29508f9d0ab8c20a1"
     },
     {
       "name": "secrets",
@@ -40,8 +40,8 @@
     },
     {
       "name": "terraform",
-      "source": "github.com/stuttgart-things/dagger/terraform@v0.141.3",
-      "pin": "7fd8309338eb2f439af26948a9b29825d79bec0f"
+      "source": "github.com/stuttgart-things/dagger/terraform@v0.142.1",
+      "pin": "c1608d40dffb7a4b2d8082f29508f9d0ab8c20a1"
     }
   ],
   "disableDefaultFunctionCaching": true

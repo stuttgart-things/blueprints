@@ -1,3 +1,10 @@
+## [3.12.5](https://github.com/stuttgart-things/blueprints/compare/v3.12.4...v3.12.5) (2026-11-30)
+
+
+### Bug Fixes
+
+* dagger modules v0.142.1, drop otel/log v0.16.0 replaces ([#240](https://github.com/stuttgart-things/blueprints/issues/240)) ([11e01b6](https://github.com/stuttgart-things/blueprints/commit/11e01b65e05650aff12023a95798f97e16d8a806)), closes [stuttgart-things/dagger#442](https://github.com/stuttgart-things/dagger/issues/442)
+
 ## [3.12.4](https://github.com/stuttgart-things/blueprints/compare/v3.12.3...v3.12.4) (2026-11-25)
 
 

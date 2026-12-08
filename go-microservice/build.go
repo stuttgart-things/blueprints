@@ -17,7 +17,7 @@ func (m *GoMicroservice) RunBuildStage(
 	// Go version of the golang build image
 	// renovate: datasource=golang-version depName=golang
 	// +optional
-	// +default="1.27.4"
+	// +default="1.27.5"
 	goVersion string,
 	// +optional
 	// +default="linux"

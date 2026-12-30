@@ -69,16 +69,6 @@ dagger call -m repository-linting scan-secrets \
   export --path /tmp/secrets.json
 ```
 
-### Auto-Fix Secrets
-
-Use AI to add `pragma: allowlist secret` comments to flagged lines:
-
-```bash
-dagger call -m repository-linting auto-fix-secrets \
-  --src tests/repository-linting/test-repo \
-  export --path /tmp/fixed-repo
-```
-
 #### 📂 Test Data
 
 Example test data can be found in:

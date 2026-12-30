@@ -18,3 +18,7 @@ is-module = true
 [sdks.go.scopes."secrets/tests"]
 clients = ["./secrets"]
 is-module = true
+
+[sdks.go.scopes.configuration]
+clients = ["github.com/stuttgart-things/dagger/git@v1.0.0", "github.com/stuttgart-things/dagger/kcl@v1.0.0", "github.com/stuttgart-things/dagger/kubernetes@v1.0.0", "github.com/stuttgart-things/dagger/templating@v1.0.0"]
+is-module = true

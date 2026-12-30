@@ -145,11 +145,11 @@ export --path /tmp/demo3 \
 ## RENDER README
 
 ```bash
-dagger call -m configuration render-vm-readme \
+dagger call -m configuration render-metadata \
 --src ./tests/configuration \
 --template-path README.md.tmpl \
 --data-files vm-ansible.yaml,other-vars.yaml \
---config-parameters="vm=demo3,profile=baseos" \
+--config-parameters "vm=demo3,profile=baseos" \
 export --path /tmp/demo3 \
 -vv --progress plain
 ```

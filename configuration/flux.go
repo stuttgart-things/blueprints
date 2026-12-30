@@ -6,6 +6,12 @@ import (
 	"fmt"
 )
 
+// RenderFluxKustomization renders a Flux configuration with KCL. On request it
+// also commits the result to a branch and applies it to a cluster.
+//
+// Never cached across calls, because a cached call would neither commit nor apply.
+//
+// +cache="session"
 func (m *Configuration) RenderFluxKustomization(
 	ctx context.Context,
 	// +optional
@@ -83,13 +89,14 @@ func (m *Configuration) RenderFluxKustomization(
 
 	// CREATE BRANCH FOR RENDERED TEMPLATES
 	if createBranch {
-		_, err := dag.Git().CreateGithubBranch(
+		_, err := dag.Git().CreateGitHubBranch(
 			ctx,
 			repository,
 			branchName,
 			token,
-			dagger.GitCreateGithubBranchOpts{
+			dagger.GitCreateGitHubBranchOpts{
 				BaseBranch: baseBranch,
+				IfExists:   "reset",
 			},
 		)
 		if err != nil {
@@ -100,7 +107,7 @@ func (m *Configuration) RenderFluxKustomization(
 	// COMMIT CHANGES TO BRANCH
 	if commitChanges {
 		// Add rendered files to the branch
-		_, err = dag.Git().AddFolderToGithubBranch(
+		_, err = dag.Git().AddFolderToGitHubBranch(
 			ctx,
 			repository,
 			branchName,

@@ -5,6 +5,7 @@ import (
 	"dagger/go-microservice/internal/dagger"
 	"dagger/go-microservice/stats"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"strings"
 	"sync"
@@ -76,7 +77,8 @@ func (m *GoMicroservice) RunStaticStage(
 
 			if err != nil {
 				// Try to get detailed output
-				if exitErr, ok := err.(*dagger.ExecError); ok {
+				var exitErr *dagger.ExecError
+				if errors.As(err, &exitErr) {
 					combinedOutput = exitErr.Stderr + "\n" + exitErr.Stdout
 				}
 
@@ -112,7 +114,7 @@ func (m *GoMicroservice) RunStaticStage(
 			testOutput, err := dag.Go().Test(
 				gctx,
 				src,
-				dagger.GoTestOpts{GoVersion: goVersion},
+				dagger.GoTestOpts{GoVersion: goVersion, TestArg: testArg},
 			)
 
 			mu.Lock()
@@ -173,7 +175,8 @@ func (m *GoMicroservice) RunStaticStage(
 }
 
 func getExecOutput(err error) string {
-	if execErr, ok := err.(*dagger.ExecError); ok {
+	var execErr *dagger.ExecError
+	if errors.As(err, &execErr) {
 		return fmt.Sprintf("STDOUT:\n%s\n\nSTDERR:\n%s", execErr.Stdout, execErr.Stderr)
 	}
 	return err.Error()

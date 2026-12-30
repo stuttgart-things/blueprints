@@ -1,5 +1,8 @@
 # stuttgart-things/blueprints/kubernetes-microservice
 
+> Needs Dagger CLI and engine **1.0 or later**. With 0.21, use a tag up to
+> `v3.12.5`, see [Dagger version](../README.md#dagger-version).
+
 ```bash
 # TALKS TO KUBERNETES
 dagger call -m kubernetes-microservice config \
@@ -55,7 +58,7 @@ dagger call -m kubernetes-microservice bake-image \
 # STAGE IMAGE TO REGISTRY
 dagger call -m kubernetes-microservice stage-image \
 --target-username robot$sthings+backstage \
---target-password env:REG_PASSWORD \
+--target-password env://REG_PASSWORD \
 --source redis:latest \
 --target registry.example.com/sthings/redis:1.2.3 \
 --target-registry registry.example.com \

@@ -1,39 +1,40 @@
 # VM Template Module
 
-Packer workflows with Vault/Git integration for building VM templates, plus test VM creation via Terraform.
+Packer workflows with Vault/Git integration for building VM templates, plus validation with a test VM.
 
 ## Features
 
 - Run Packer builds for VM templates
 - vSphere workflow integration
 - Vault authentication support
-- Git-based configuration sources
-- Test VM provisioning via Terraform
+- Rendering of the configuration, optionally committed to GitHub
+- Validation with a test VM and promotion to the golden template
 
 ## Usage
 
-### vSphere Workflow (Git Source)
+### vSphere Workflow
 
-Run a complete vSphere Packer workflow from a Git repository:
+Render the templates, build with Packer, and on request test the result with a VM
+and promote it to the golden template:
 
 ```bash
-export VAULT_TOKEN=<your-token>
 export VAULT_ROLE_ID=<your-role-id>
 export VAULT_SECRET_ID=<your-secret-id>
 
 dagger call -m vmtemplate run-vsphere-workflow \
-  --git-repository ~/projects/stuttgart-things/stuttgart-things \
-  --git-ref main \
-  --git-token env:GITHUB_TOKEN \
-  --git-workdir packer/builds/ubuntu24-labda-vsphere \
-  --packer-config ubuntu24-base-os.pkr.hcl \
-  --packer-version 1.13.1 \
-  --vault-addr https://vault-vsphere.tiab.labda.sva.de:8200 \
-  --vault-token env:VAULT_TOKEN \
-  --vault-role-id env:VAULT_ROLE_ID \
-  --vault-secret-id env:VAULT_SECRET_ID \
-  --progress plain -vv 2>&1 | tee /tmp/packer-log.txt
+  --packer-templates-dir packer/templates/ubuntu \
+  --packer-templates "vsphere-base-os.pkr.hcl.tmpl,user-data.tmpl,requirements.yaml.tmpl" \
+  --build-dir packer/builds/ubuntu25-labul-vsphere-base-os \
+  --env-dir packer/environments \
+  --variables-files "labul-vsphere-v2.yaml,build-vars.yaml" \
+  --packer-config vsphere-base-os.pkr.hcl \
+  --vault-addr https://vault.example.com:8200 \
+  --vault-role-id env://VAULT_ROLE_ID \
+  --vault-secret-id env://VAULT_SECRET_ID \
+  --progress plain -vv
 ```
+
+All parameters are in the [README](../../vmtemplate/README.md#run-vsphere-workflow).
 
 ### Run Packer Build
 
@@ -47,40 +48,7 @@ dagger call -m vmtemplate bake \
   --progress plain -vv
 ```
 
-### Create Test VM
-
-Provision a test VM using Terraform:
-
-```bash
-export VAULT_ROLE_ID=<your-role-id>
-export VAULT_SECRET_ID=<your-secret-id>
-
-dagger call -m vmtemplate create-test-vm \
-  --terraform-dir tests/vmtemplate/tfvaulttest \
-  --vault-secret-id env:VAULT_SECRET_ID \
-  --vault-role-id env:VAULT_ROLE_ID \
-  --variables "vault_addr=https://vault-example.com:8200" \
-  --operation apply \
-  -vv --progress plain \
-  export --path=~/tmp/dagger/tests/terraform/
-```
-
 ## Parameters
-
-### run-vsphere-workflow
-
-| Parameter | Description |
-|-----------|-------------|
-| `--git-repository` | Path to Git repository |
-| `--git-ref` | Git branch or tag |
-| `--git-token` | GitHub token |
-| `--git-workdir` | Working directory within the repo |
-| `--packer-config` | Packer configuration file name |
-| `--packer-version` | Packer version to use |
-| `--vault-addr` | Vault server address |
-| `--vault-token` | Vault token |
-| `--vault-role-id` | Vault AppRole role ID |
-| `--vault-secret-id` | Vault AppRole secret ID |
 
 ### bake
 
@@ -89,16 +57,6 @@ dagger call -m vmtemplate create-test-vm \
 | `--packer-config-dir` | Directory containing Packer config |
 | `--packer-config` | Packer configuration file name |
 | `--packer-version` | Packer version to use |
-
-### create-test-vm
-
-| Parameter | Description |
-|-----------|-------------|
-| `--terraform-dir` | Terraform directory |
-| `--operation` | Terraform operation (apply, destroy) |
-| `--vault-secret-id` | Vault secret ID |
-| `--vault-role-id` | Vault role ID |
-| `--variables` | Additional Terraform variables |
 
 ## Vault Integration
 
@@ -113,4 +71,5 @@ The module supports HashiCorp Vault for secure credential management:
 Example test configurations can be found in:
 
 - `tests/vmtemplate/hello/` - Basic Packer test
+- `tests/vmtemplate/render/` - Rendering with several variable files
 - `tests/vmtemplate/tfvaulttest/` - Terraform with Vault test

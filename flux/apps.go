@@ -57,7 +57,7 @@ const catalogProfiles = "*/platform/components/*/profile.yaml"
 //
 //	dagger call -m flux render-cluster-apps \
 //	  --cluster-apps clusters/labda/vsphere/cicd-test4/apps.yaml \
-//	  --master-age-key env:SOPS_AGE_KEY \
+//	  --master-age-key env://SOPS_AGE_KEY \
 //	  --existing-secrets secrets/clusters/labda/vsphere/cicd-test4 \
 //	  export --path out
 //
@@ -111,7 +111,7 @@ func (m *Flux) RenderClusterApps(
 	vaultSecretID *dagger.Secret,
 	// CA certificate for a Vault with a private PKI
 	// +optional
-	vaultCACert *dagger.File,
+	vaultCacert *dagger.File,
 	// Generated values to regenerate: comma-separated <secret> or <secret>:<key>
 	// +optional
 	rotate string,
@@ -207,7 +207,7 @@ func (m *Flux) RenderClusterApps(
 			VaultToken:       vaultToken,
 			VaultRoleID:      vaultRoleID,
 			VaultSecretID:    vaultSecretID,
-			VaultCacert:      vaultCACert,
+			VaultCacert:      vaultCacert,
 			Rotate:           rotate,
 		})
 	if res.Inline {
@@ -226,12 +226,12 @@ func renderBundle(ctx context.Context, module string, source *dagger.Directory, 
 	}
 	file := dag.Directory().WithNewFile("parameters.yaml", string(b)).File("parameters.yaml")
 	opts := dagger.KclRunOpts{
-		OciSource:      module,
+		OCISource:      module,
 		ParametersFile: file,
 		Entrypoint:     "main.k",
 	}
 	if source != nil {
-		opts.Source, opts.OciSource = source, ""
+		opts.Source, opts.OCISource = source, ""
 	}
 	return dag.Kcl().Run(opts).Contents(ctx)
 }

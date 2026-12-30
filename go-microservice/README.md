@@ -1,5 +1,8 @@
 # stuttgart-things/blueprints/go-microservice
 
+> Needs Dagger CLI and engine **1.0 or later**. With 0.21, use a tag up to
+> `v3.12.5`, see [Dagger version](../README.md#dagger-version).
+
 ## STATIC STAGE
 
 ```bash
@@ -53,7 +56,7 @@ run-build-stage \
 --ko-build=true \
 --bin-name demo \
 --ldflags "main.Version=1.2.5; main.Commit=abc1234; main.BuildTime=$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
---token=env:GITHUB_TOKEN \
+--token=env://GITHUB_TOKEN \
 --ko-push=true \
 --ko-repo ghcr.io/stuttgart-things/test \
 --progress plain -vv \

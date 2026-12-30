@@ -1,0 +1,13 @@
+name = "presentations"
+engineVersion = "v1.0.0"
+
+[runtime]
+source = "go"
+
+[[dependencies]]
+name = "hugo"
+source = "github.com/stuttgart-things/dagger/hugo@v1.0.0"
+
+[[dependencies]]
+name = "templating"
+source = "github.com/stuttgart-things/dagger/templating@v1.0.0"

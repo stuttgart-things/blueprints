@@ -13,10 +13,14 @@ import (
 // Multiple variables files are merged before rendering (comma-separated)
 // Example usage:
 //
-//	dagger call render-readme \
+//	dagger call render-metadata \
 //	  --src ./tests/configuration \
 //	  --template-path README.md.tmpl \
 //	  --data-files vm-ansible.yaml,additional-vars.yaml
+//
+// Never cached across calls, because data from a URL can change.
+//
+// +cache="session"
 func (m *Configuration) RenderMetadata(
 	ctx context.Context,
 	// +optional
@@ -67,11 +71,7 @@ func (m *Configuration) RenderMetadata(
 		// Check if filePath is a URL
 		if strings.HasPrefix(filePath, "http://") || strings.HasPrefix(filePath, "https://") {
 			// Download from URL
-			fileContent, err = dag.Container().
-				From("cgr.dev/chainguard/wolfi-base").
-				WithExec([]string{"apk", "add", "curl"}).
-				WithExec([]string{"curl", "-fsSL", filePath}).
-				Stdout(ctx)
+			fileContent, err = dag.HTTP(filePath).Contents(ctx)
 			if err != nil {
 				return nil, fmt.Errorf("failed to download file from %s: %w", filePath, err)
 			}

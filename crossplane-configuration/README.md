@@ -1,5 +1,8 @@
 # Crossplane Configuration Module
 
+> Needs Dagger CLI and engine **1.0 or later**. With 0.21, use a tag up to
+> `v3.12.5`, see [Dagger version](../README.md#dagger-version).
+
 A Dagger module for generating Crossplane configurations with flexible variable management through defaults, variable files, and CLI overrides.
 
 ## Overview
@@ -82,7 +85,7 @@ dagger call -m ./crossplane-configuration add-cluster \
 --deploy-to-cluster=false \
 --kubeconfig-cluster file:///home/sthings/.kube/xplane \
 --encrypt-with-sops=true \
---age-public-key=env:AGE_PUB \
+--age-public-key=env://AGE_PUB \
 export --path=/tmp/output.yaml \
 --progress plain -vv
 ```
@@ -97,7 +100,7 @@ dagger call -m ./crossplane-configuration add-cluster \
 --deploy-to-cluster=false \
 --kubeconfig-cluster file:///home/sthings/.kube/xplane \
 --encrypt-with-sops=true \
---age-public-key=env:SOPS_AGE_PUBLIC_KEY \
+--age-public-key=env://SOPS_AGE_PUBLIC_KEY \
 --sops-config=file://.sops.yaml \
 export --path=/tmp/output.yaml \
 --progress plain -vv

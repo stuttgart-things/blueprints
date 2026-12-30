@@ -11,6 +11,12 @@ import (
 	"strings"
 )
 
+// AddCluster renders the kubeconfig secret and the provider configs of a cluster,
+// applies them to the Crossplane cluster and returns them in one file.
+//
+// Never cached across calls, because a cached call would not change the cluster.
+//
+// +cache="session"
 func (m *CrossplaneConfiguration) AddCluster(
 	ctx context.Context,
 	// +optional
@@ -45,7 +51,7 @@ func (m *CrossplaneConfiguration) AddCluster(
 	// +optional
 	// SOPS config file (.sops.yaml)
 	sopsConfig *dagger.File,
-) *dagger.File {
+) (*dagger.File, error) {
 
 	// RENDER KUBECONFIG SECRET
 	secretFile, err := m.RenderKubeconfigSecret(
@@ -57,7 +63,7 @@ func (m *CrossplaneConfiguration) AddCluster(
 	)
 
 	if err != nil {
-		panic(err)
+		return nil, fmt.Errorf("render kubeconfig secret: %w", err)
 	}
 
 	fmt.Println("Kubeconfig Secret Rendered Successfully")
@@ -88,7 +94,7 @@ func (m *CrossplaneConfiguration) AddCluster(
 				)
 
 			if err != nil {
-				panic(err)
+				return nil, fmt.Errorf("delete the existing secret: %w", err)
 			}
 
 			fmt.Println("Existing Kubeconfig Secret Deleted: ", deletionStatus)
@@ -112,7 +118,7 @@ func (m *CrossplaneConfiguration) AddCluster(
 		)
 
 		if err != nil {
-			panic(err)
+			return nil, fmt.Errorf("apply the kubeconfig secret: %w", err)
 		}
 
 		fmt.Println("Kubeconfig Secret Applied: ", secretApplyStatus)
@@ -150,7 +156,7 @@ func (m *CrossplaneConfiguration) AddCluster(
 			Run(
 				dagger.KclRunOpts{
 					Source:         nil,
-					OciSource:      module,
+					OCISource:      module,
 					Parameters:     renderParameter,
 					ParametersFile: parametersFile,
 					FormatOutput:   true,
@@ -174,7 +180,7 @@ func (m *CrossplaneConfiguration) AddCluster(
 				},
 			)
 			if err != nil {
-				panic(err)
+				return nil, fmt.Errorf("apply the config of provider %s: %w", provider, err)
 			}
 
 			fmt.Println("Applied Cluster Resources for "+provider+": ", applyStatus)
@@ -212,10 +218,10 @@ func (m *CrossplaneConfiguration) AddCluster(
 		)
 
 		fmt.Println("Merged config encrypted with SOPS")
-		return encryptedFile
+		return encryptedFile, nil
 	}
 
-	return mergedFile
+	return mergedFile, nil
 }
 
 // RenderKubeconfigSecret renders a Kubernetes Secret manifest with encoded kubeconfig

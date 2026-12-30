@@ -1,0 +1,22 @@
+name = "vmtemplate"
+engineVersion = "v1.0.0"
+disableDefaultFunctionCaching = true
+
+[runtime]
+source = "go"
+
+[[dependencies]]
+name = "git"
+source = "github.com/stuttgart-things/dagger/git@v1.0.0"
+
+[[dependencies]]
+name = "packer"
+source = "github.com/stuttgart-things/dagger/packer@v1.0.0"
+
+[[dependencies]]
+name = "templating"
+source = "github.com/stuttgart-things/dagger/templating@v1.0.0"
+
+[[dependencies]]
+name = "vm"
+source = "../vm"

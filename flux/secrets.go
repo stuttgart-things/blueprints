@@ -22,7 +22,7 @@ func (m *Flux) ApplySecrets(
 	kubeConfig *dagger.Secret,
 ) (string, error) {
 	secretFile := dag.Directory().
-		WithNewFile("secrets.yaml", stampManifest(secretContent)).
+		WithNewFile("secrets.yaml", secretContent).
 		File("secrets.yaml")
 
 	_, err := dag.Kubernetes().Kubectl(
@@ -89,7 +89,7 @@ func (m *Flux) VerifySecrets(
 
 	var found, missing []string
 	for _, name := range secretNames {
-		_, err := clusterContainer("bitnami/kubectl:latest", kubeConfig).
+		_, err := clusterContainer(kubectlImage, kubeConfig).
 			WithExec([]string{"kubectl", "get", "secret", name, "-n", namespace, "-o", "name"}).
 			Stdout(ctx)
 		if err != nil {

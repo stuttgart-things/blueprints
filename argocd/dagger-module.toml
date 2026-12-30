@@ -1,0 +1,25 @@
+name = "argocd"
+engineVersion = "v1.0.0"
+
+[runtime]
+source = "go"
+
+[[dependencies]]
+name = "git"
+source = "github.com/stuttgart-things/dagger/git@v1.0.0"
+
+[[dependencies]]
+name = "kcl"
+source = "github.com/stuttgart-things/dagger/kcl@v1.0.0"
+
+[[dependencies]]
+name = "kubernetes"
+source = "github.com/stuttgart-things/dagger/kubernetes@v1.0.0"
+
+[[dependencies]]
+name = "secrets"
+source = "../secrets"
+
+[[dependencies]]
+name = "templating"
+source = "github.com/stuttgart-things/dagger/templating@v1.0.0"

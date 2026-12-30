@@ -6,6 +6,10 @@ import (
 )
 
 // DeployKcl renders KCL manifests and applies them to a Kubernetes cluster in one step.
+//
+// Never cached, because a cached call would not change the cluster.
+//
+// +cache="never"
 func (m *KubernetesDeployment) DeployKcl(
 	ctx context.Context,
 	// Local KCL source directory
@@ -35,7 +39,7 @@ func (m *KubernetesDeployment) DeployKcl(
 	// Render KCL manifests
 	rendered := dag.Kcl().Run(dagger.KclRunOpts{
 		Source:         source,
-		OciSource:      ociSource,
+		OCISource:      ociSource,
 		Parameters:     parameters,
 		ParametersFile: parametersFile,
 	})

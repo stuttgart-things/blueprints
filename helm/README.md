@@ -1,5 +1,8 @@
 # HELM
 
+> Needs Dagger CLI and engine **1.0 or later**. With 0.21, use a tag up to
+> `v3.12.5`, see [Dagger version](../README.md#dagger-version).
+
 Helmfile-driven deployment workflows. Extracted from `kubernetes-deployment`
 in #143 so the catch-all module shrinks to a thin orchestrator over
 `kcl` + `kubectl`.
@@ -31,9 +34,9 @@ dagger call -m helm deploy-helmfile \
 dagger call -m helm deploy-helmfile \
   --helmfile-ref "git::https://github.com/stuttgart-things/helm.git@cicd/flux-operator.yaml.gotmpl" \
   --kube-config file:///home/sthings/.kube/cluster \
-  --vault-app-role-id env:VAULT_ROLE_ID \
-  --vault-secret-id env:VAULT_SECRET_ID \
-  --vault-url env:VAULT_ADDR \
+  --vault-app-role-id env://VAULT_ROLE_ID \
+  --vault-secret-id env://VAULT_SECRET_ID \
+  --vault-url env://VAULT_ADDR \
   --vault-auth-method approle \
   --state-values "version=0.61.0" \
   --progress plain

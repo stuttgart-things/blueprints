@@ -156,9 +156,11 @@ func setup(ctx context.Context) (*fixture, error) {
 	if f.vault, err = (&Tests{}).VaultService().Start(ctx); err != nil {
 		return nil, fmt.Errorf("start vault: %w", err)
 	}
-	if f.vaultURL, err = f.vault.Endpoint(ctx, dagger.ServiceEndpointOpts{Scheme: "http"}); err != nil {
-		return nil, fmt.Errorf("vault endpoint: %w", err)
+	host, err := f.vault.Hostname(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("vault hostname: %w", err)
 	}
+	f.vaultURL = "http://" + host + ":8200"
 	f.webhook = "https://example.invalid/hook/" + nonce()
 	_, err = f.vaultCLI().
 		WithEnvVariable("TEAMS_WEBHOOK", f.webhook).
@@ -495,12 +497,13 @@ func diff(ctx context.Context, a, b *dagger.Directory) ([]string, error) {
 
 // ageKey generates a key pair with age-keygen; the nonce keeps two calls
 // from being served the same cached key.
+// Classic keys: the default of age 1.4 is post-quantum, which the module refuses.
 func ageKey(ctx context.Context, name string) (*dagger.Secret, string, error) {
 	content, err := dag.Container().
 		From(toolImage).
 		WithExec([]string{"apk", "add", "--no-cache", "age"}).
 		WithEnvVariable("CACHEBUST", nonce()).
-		WithExec([]string{"age-keygen", "-o", "/key.txt"}).
+		WithExec([]string{"age-keygen", "-pq=false", "-o", "/key.txt"}).
 		File("/key.txt").
 		Contents(ctx)
 	if err != nil {

@@ -1,0 +1,11 @@
+# Builds nothing. The log names the template "Null".
+source "null" "smoke" {
+  communicator = "none"
+}
+
+build {
+  sources = ["source.null.smoke"]
+  provisioner "shell-local" {
+    inline = ["echo built for {{ .osName }}", "exit {{ .exitCode }}"]
+  }
+}

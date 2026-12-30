@@ -1,5 +1,8 @@
 # KUBERNETES-DEPLOYMENT
 
+> Needs Dagger CLI and engine **1.0 or later**. With 0.21, use a tag up to
+> `v3.12.5`, see [Dagger version](../README.md#dagger-version).
+
 Thin orchestrator over `kcl` (manifest rendering) and `kubectl` (apply):
 KCL-based deployments, raw manifest application, and CRD installation.
 Helmfile workflows live in the dedicated [`helm`](../helm/README.md)
@@ -10,7 +13,7 @@ live in the dedicated [`secrets`](../secrets/README.md) module.
 ```bash
 # APPLY BY SOURCE URL
 dagger call -m kubernetes-deployment apply-manifests \
-  --source-url "https://gist.githubusercontent.com/matthewpalmer/33016359f49c88acc12e86eda232f14a/raw/240e535a5e493b907ce441e4cabafdb35547d87d/config-map.yaml,https://raw.githubusercontent.com/kubernetes-csi/external-snapshotter/refs/heads/master/client/config/crd/snapshot.storage.k8s.io_volumesnapshots.yaml" \
+  --source-urls "https://gist.githubusercontent.com/matthewpalmer/33016359f49c88acc12e86eda232f14a/raw/240e535a5e493b907ce441e4cabafdb35547d87d/config-map.yaml,https://raw.githubusercontent.com/kubernetes-csi/external-snapshotter/refs/heads/master/client/config/crd/snapshot.storage.k8s.io_volumesnapshots.yaml" \
   --kube-config file:///home/sthings/.kube/xplane \
   --progress plain -vv
 ```

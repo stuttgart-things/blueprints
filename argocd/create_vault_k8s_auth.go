@@ -84,6 +84,8 @@ type kubeconfigShape struct {
 //
 // Idempotent: re-runs upsert the config + role and skip the auth-mount
 // step when the path is already in use.
+//
+// +cache="never"
 func (m *Argocd) CreateVaultKubernetesAuth(
 	ctx context.Context,
 	// Target cluster name; prefixes the Vault auth backend path
@@ -157,10 +159,8 @@ func (m *Argocd) CreateVaultKubernetesAuth(
 	// +optional
 	// +default="cert-manager"
 	caSecretNamespace string,
-	// Cache buster — pass a timestamp/run-id from CI to force a fresh
-	// execution. Same reason as CreateVaultIssuer: Dagger short-circuits
-	// the whole function on input-hash match before any container in
-	// the body is instantiated.
+	// Not needed anymore, because the function is never cached. Kept for
+	// existing callers
 	// +optional
 	cacheBuster string,
 ) (string, error) {

@@ -1,0 +1,13 @@
+---
+operation: apply
+variables:
+  - name=profile
+ansiblePlaybooks:
+  - play.yaml
+ansibleParameters:
+  - answer=42
+  - expected_secret=geheim
+ansibleEnv: [SMOKE_SECRET]
+ansibleInventoryType: cluster
+ansibleRequirementsFile: requirements.yaml
+encryptedFile: ""

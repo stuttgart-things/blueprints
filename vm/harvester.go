@@ -24,10 +24,6 @@ const (
 	// directory. Kept as an artefact so a failed apply can be inspected and
 	// re-applied by hand.
 	harvesterManifestFile = "harvester-vm.yaml"
-
-	// stampedManifestPath is where the run-stamped copy of the manifest is
-	// built. See stampManifest for why the stamp exists.
-	stampedManifestPath = "/harvester-vm-stamped.yaml"
 )
 
 // vmiObservation is the slice of a KubeVirt VirtualMachineInstance we poll for.
@@ -72,6 +68,8 @@ type vmiObservation struct {
 // Note this is a one-shot, imperative provisioner: there is no reconcile loop
 // and no drift correction. Updating or deleting the VM afterwards is kubectl's
 // job (or Crossplane's, once the management cluster this VM bootstraps is up).
+//
+// +cache="session"
 func (m *Vm) BakeHarvester(
 	ctx context.Context,
 	// Kubeconfig for the Harvester cluster the VM is created on.
@@ -164,10 +162,8 @@ func (m *Vm) BakeHarvester(
 	// +optional
 	// +default="simple"
 	inventoryType string,
-	// Any value that changes between runs — a timestamp, a CI run id. Forces a
-	// fresh fetch of the remote Ansible requirements and a real playbook run
-	// instead of a cached one. The kubectl apply gets its own stamp
-	// regardless; see stampManifest.
+	// No longer needed, every call runs the playbooks and renders the requirements
+	// again. Kept for existing callers
 	// +optional
 	// +default=""
 	cacheBuster string,
@@ -205,8 +201,8 @@ func (m *Vm) BakeHarvester(
 	}
 
 	// CREATE THE TARGET NAMESPACE.
-	// The kubernetes module wraps every Command in `|| true`, so an
-	// AlreadyExists is swallowed and this is effectively create-if-missing.
+	// IgnoreErrors swallows an AlreadyExists, so this is effectively
+	// create-if-missing. Any other problem shows up in the apply below.
 	if !skipNamespace {
 		if _, err := dag.Kubernetes().Command(ctx, dagger.KubernetesCommandOpts{
 			Operation:    "create",
@@ -222,17 +218,9 @@ func (m *Vm) BakeHarvester(
 	// APPLY.
 	// No Namespace option: the rendered manifests always carry an explicit
 	// metadata.namespace, and kubectl rejects a -n that disagrees with it.
-	//
-	// Unlike Command, Kubectl surfaces real errors (no `|| true`), so a
-	// rejected manifest fails the run here rather than silently later.
-	stamped, err := m.stampManifest(ctx, manifests)
-	if err != nil {
-		return nil, fmt.Errorf("preparing manifests for apply failed: %w", err)
-	}
-
 	applyOut, err := dag.Kubernetes().Kubectl(ctx, dagger.KubernetesKubectlOpts{
 		Operation:  "apply",
-		SourceFile: stamped,
+		SourceFile: manifests,
 		KubeConfig: kubeConfig,
 	})
 	if err != nil {
@@ -311,6 +299,8 @@ func (m *Vm) BakeHarvester(
 // post-processor converts exactly that shape into multi-document YAML when
 // formatOutput is on (its default), so the yq/awk splitting the module's README
 // shows for the bare `kcl run` case is not needed here.
+//
+// +cache="session"
 func (m *Vm) RenderHarvesterVm(
 	ctx context.Context,
 	// +optional
@@ -354,7 +344,7 @@ func (m *Vm) RenderHarvesterVm(
 	// FormatOutput is left unset on purpose: the module defaults it to true,
 	// and dagger treats a false bool in an opts struct as unset anyway.
 	return dag.Kcl().Run(dagger.KclRunOpts{
-		OciSource:      ociSource,
+		OCISource:      ociSource,
 		ParametersFile: paramsFile,
 		Parameters:     kclParameters,
 	}), nil
@@ -485,19 +475,10 @@ func (m *Vm) harvesterNameDefaults(
 // the in-guest QEMU guest agent has reported an IP address, and returns that
 // address.
 //
-// Two things this deliberately does NOT do:
+// It polls instead of using `kubectl wait`, to tell a VMI that is not there yet
+// from one without an address, and to give up early on what waiting cannot fix.
 //
-// It does not use `kubectl wait`. The kubernetes module wraps every Command in
-// `(... 2>&1) || true`, so a wait that times out would come back as a success
-// carrying an error message — the run would sail on and point Ansible at
-// nothing. Polling and enforcing the deadline here keeps the failure a failure.
-//
-// It does not issue the same kubectl call twice. Dagger caches an exec by the
-// digest of its arguments and inputs, so an unchanged `kubectl get` would be
-// served from cache and the loop would spin forever on the first (empty)
-// answer. The per-attempt marker in additionalCommand is what keeps every poll
-// a real call — it is a shell comment, so it changes the digest and nothing
-// else.
+// +cache="never"
 func (m *Vm) WaitForVmIp(
 	ctx context.Context,
 	// Kubeconfig for the cluster running the VM.
@@ -536,9 +517,6 @@ func (m *Vm) WaitForVmIp(
 		waitInterval = 15
 	}
 
-	// A run marker, so polls from THIS call cannot be served from a previous
-	// call's cache either.
-	runMarker := time.Now().UTC().UnixNano()
 	deadline := time.Now().Add(time.Duration(waitTimeout) * time.Second)
 
 	appearDeadline := vmiAppearDeadline(time.Now(), waitTimeout, vmiAppearTimeout)
@@ -548,17 +526,14 @@ func (m *Vm) WaitForVmIp(
 	seenVmi := false
 
 	for attempt := 1; ; attempt++ {
-		// `-o json` rather than `-o jsonpath=...`: the kubernetes module
-		// re-joins the split arguments into a shell string, and a jsonpath's
-		// braces and brackets would be at the mercy of the shell. JSON also
-		// gives us the phase for a useful timeout message.
+		// The kubernetes module asks the cluster on every call. IgnoreErrors
+		// returns kubectl's messages, which decide whether to go on waiting.
 		out, err := dag.Kubernetes().Command(ctx, dagger.KubernetesCommandOpts{
-			Operation:         "get",
-			ResourceKind:      fmt.Sprintf("vmi %s -o json", vmName),
-			Namespace:         namespace,
-			KubeConfig:        kubeConfig,
-			AdditionalCommand: fmt.Sprintf("true # poll %d-%d", runMarker, attempt),
-			IgnoreErrors:      true,
+			Operation:    "get",
+			ResourceKind: fmt.Sprintf("vmi %s -o json", vmName),
+			Namespace:    namespace,
+			KubeConfig:   kubeConfig,
+			IgnoreErrors: true,
 		})
 		if err != nil {
 			return "", fmt.Errorf("polling VMI %s/%s failed: %w", namespace, vmName, err)
@@ -612,13 +587,6 @@ func (m *Vm) WaitForVmIp(
 	}
 }
 
-// parseVmiAddress pulls the phase and first reported IP out of a `kubectl get
-// vmi -o json` response.
-//
-// The kubernetes module merges stderr into stdout, so while the VMI does not
-// exist yet the output is a NotFound message rather than JSON. That is a normal
-// state of the poll, not an error: both return values stay empty and the caller
-// keeps waiting.
 // vmiAppearDeadline returns when to stop waiting for the VMI object to exist
 // at all, given the overall wait it is a shortcut for.
 //
@@ -644,14 +612,14 @@ var fatalVmiPollPatterns = []struct{ match, reason string }{
 	{"error: context ", "the kubeconfig has no such context"},
 	{"You must be logged in to the server", "the kubeconfig credentials were rejected"},
 	{"Unauthorized", "the kubeconfig credentials were rejected"},
+	{"Please enter Username", "the kubeconfig has no credentials"},
 }
 
 // vmiPollFatal reports whether a poll's output means waiting is hopeless,
 // returning the reason if so and "" if the poll is worth repeating.
 //
-// The kubernetes module wraps every command in `|| true` and merges stderr
-// into stdout, so there is no exit code to go on — the text is all we get.
-// Without this, an unreachable cluster and a not-yet-created VMI look
+// The poll ignores errors, so there is no exit code to go on — the text is all we
+// get. Without this, an unreachable cluster and a not-yet-created VMI look
 // identical (both parse as "no JSON"), and a typo in the kubeconfig costs the
 // full --wait-timeout before it is reported as a guest-agent problem.
 //
@@ -686,6 +654,12 @@ func lastNonEmptyLine(out string) string {
 	return ""
 }
 
+// parseVmiAddress pulls the phase and first reported IP out of a `kubectl get
+// vmi -o json` response.
+//
+// While the VMI does not exist yet, the output is a NotFound message rather than
+// JSON. That is a normal state of the poll, not an error: both return values stay
+// empty and the caller keeps waiting.
 func parseVmiAddress(out string) (phase string, ip string) {
 	// kubectl prints the JSON document with `{` at the start of a line, so
 	// anchor on that rather than on the first brace anywhere — a warning line
@@ -713,33 +687,6 @@ func parseVmiAddress(out string) (phase string, ip string) {
 	}
 
 	return vmi.Status.Phase, ""
-}
-
-// stampManifest appends a comment line to the rendered manifest so each run
-// applies a distinct file.
-//
-// Without it, a second BakeHarvester run with unchanged parameters produces a
-// byte-identical manifest, and dagger serves the kubectl apply from cache —
-// the cluster is never touched. That is invisible and benign right up until the
-// VM was deleted out of band, when the "successful" apply creates nothing and
-// the IP wait then runs its full timeout against a machine that does not exist.
-//
-// The stamp is passed as an environment variable and written inside the
-// container: the manifest carries the cloud-init Secret, so its contents must
-// never become an operation argument.
-func (m *Vm) stampManifest(ctx context.Context, manifests *dagger.File) (*dagger.File, error) {
-	ctr, err := m.container(ctx)
-	if err != nil {
-		return nil, fmt.Errorf("container init failed: %w", err)
-	}
-
-	return ctr.
-		WithFile("/harvester-vm.yaml", manifests).
-		WithEnvVariable("BAKE_RUN_STAMP", time.Now().UTC().Format(time.RFC3339Nano)).
-		WithExec([]string{"sh", "-c",
-			"cp /harvester-vm.yaml " + stampedManifestPath +
-				" && echo \"# bake-harvester run: ${BAKE_RUN_STAMP}\" >> " + stampedManifestPath}).
-		File(stampedManifestPath), nil
 }
 
 // appendKclParameters appends key=value pairs to a comma-separated KCL

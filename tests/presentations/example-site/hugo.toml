@@ -1,5 +1,5 @@
 baseURL = "/"
-languageCode = "en-us"
+locale = "en-us"
 title = "backstage"
 theme = ["github.com/joshed-io/reveal-hugo"]
 

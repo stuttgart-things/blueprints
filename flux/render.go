@@ -68,7 +68,7 @@ func (m *Flux) RenderConfig(
 
 	renderedFile := dag.Kcl().Run(
 		dagger.KclRunOpts{
-			OciSource:  ociSource,
+			OCISource:  ociSource,
 			Parameters: params,
 			Entrypoint: entrypoint,
 		})
@@ -105,7 +105,7 @@ func (m *Flux) CommitConfig(
 		commitDir = commitDir.WithNewFile("secrets.yaml", secretsContent)
 	}
 
-	_, err := dag.Git().AddFolderToGithubBranch(
+	_, err := dag.Git().AddFolderToGitHubBranch(
 		ctx,
 		repository,
 		branchName,
@@ -115,7 +115,7 @@ func (m *Flux) CommitConfig(
 		destinationPath,
 	)
 	if err != nil {
-		if strings.Contains(err.Error(), "no changes to commit") {
+		if strings.Contains(errorText(err), "no changes to commit") {
 			return fmt.Sprintf("No changes to commit (config already up-to-date in %s)", repository), nil
 		}
 		return "", fmt.Errorf("commit-config: %w", err)

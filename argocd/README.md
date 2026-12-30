@@ -1,5 +1,8 @@
 # ARGOCD
 
+> Needs Dagger CLI and engine **1.0 or later**. With 0.21, use a tag up to
+> `v3.12.5`, see [Dagger version](../README.md#dagger-version).
+
 Bootstrap, render, apply, and commit workflows for Argo CD on Kubernetes.
 KCL-based cluster registration (clusterbook) lives here; SOPS / AGE
 helpers live in the [`secrets`](../secrets/README.md) module.
@@ -96,8 +99,8 @@ Pass `--encrypt=false` to get the plaintext manifest for direct
 # RENDER — encrypted Secret manifest, ready to commit to git
 dagger call -m argocd render-kubeconfig-secret \
   --source-file=/home/sthings/projects/stuttgart-things/secrets/kubeconfigs/kind-dev-test1.yaml \
-  --sops-key=env:SOPS_AGE_KEY \
-  --age-public-key=env:AGE_PUBLIC_KEY \
+  --sops-key=env://SOPS_AGE_KEY \
+  --age-public-key=env://AGE_PUBLIC_KEY \
   --name=kind-dev-test1 \
   --namespace=argocd \
   export --path=/tmp/argocd/kind-dev-test1.secret.enc.yaml
@@ -107,7 +110,7 @@ dagger call -m argocd render-kubeconfig-secret \
 # RENDER — plaintext manifest for direct kubectl apply (no encryption)
 dagger call -m argocd render-kubeconfig-secret \
   --source-file=/home/sthings/projects/stuttgart-things/secrets/kubeconfigs/kind-dev-test1.yaml \
-  --sops-key=env:SOPS_AGE_KEY \
+  --sops-key=env://SOPS_AGE_KEY \
   --name=target-cluster-kubeconfig \
   --namespace=argocd \
   --data-key=kubeconfig \
@@ -119,8 +122,8 @@ dagger call -m argocd render-kubeconfig-secret \
 # RENDER + COMMIT — encrypted Secret straight to git via commit-config
 dagger call -m argocd render-kubeconfig-secret \
   --source-file=/home/sthings/projects/stuttgart-things/secrets/kubeconfigs/kind-dev-test1.yaml \
-  --sops-key=env:SOPS_AGE_KEY \
-  --age-public-key=env:AGE_PUBLIC_KEY \
+  --sops-key=env://SOPS_AGE_KEY \
+  --age-public-key=env://AGE_PUBLIC_KEY \
   --name=kind-dev-test1 \
   export --path=/tmp/argocd/kind-dev-test1.secret.enc.yaml
 
@@ -131,7 +134,7 @@ dagger call -m argocd commit-config \
   --destination-path argocd/kubeconfigs/ \
   --file-name kind-dev-test1.yaml \
   --commit-message "Add kubeconfig Secret: kind-dev-test1" \
-  --git-token env:GITHUB_TOKEN \
+  --git-token env://GITHUB_TOKEN \
   --create-pr=true --base-branch main \
   --progress plain
 ```
@@ -160,12 +163,12 @@ straight into `render-clusterbook-cluster-config --network-key`.
 ```bash
 # Detect the network key (e.g. "10.31.102")
 dagger call -m argocd detect-network-key \
-  --kube-config=env:KUBECONFIG
+  --kube-config=env://KUBECONFIG
 ```
 
 ```bash
 # Detect and feed into render in one shell pipeline
-NETWORK_KEY=$(dagger call -m argocd detect-network-key --kube-config=env:KUBECONFIG)
+NETWORK_KEY=$(dagger call -m argocd detect-network-key --kube-config=env://KUBECONFIG)
 dagger call -m argocd render-clusterbook-cluster-config \
   --name=platform-sthings \
   --network-key="${NETWORK_KEY}" \
@@ -178,7 +181,7 @@ dagger call -m argocd render-clusterbook-cluster-config \
 # APPLY — file-typed input (no shell round-trip)
 dagger call -m argocd apply-config \
   --config-file=/tmp/argocd/philly.yaml \
-  --kube-config env:KUBECONFIG \
+  --kube-config env://KUBECONFIG \
   --progress plain
 ```
 
@@ -186,7 +189,7 @@ dagger call -m argocd apply-config \
 # APPLY — into a custom namespace
 dagger call -m argocd apply-config \
   --config-file=/tmp/argocd/philly.yaml \
-  --kube-config env:KUBECONFIG \
+  --kube-config env://KUBECONFIG \
   --namespace argocd-prod \
   --progress plain
 ```
@@ -202,7 +205,7 @@ dagger call -m argocd commit-config \
   --destination-path argocd/clusters/ \
   --file-name philly.yaml \
   --commit-message "Register Argo CD cluster: philly" \
-  --git-token env:GITHUB_TOKEN \
+  --git-token env://GITHUB_TOKEN \
   --progress plain
 ```
 
@@ -214,7 +217,7 @@ dagger call -m argocd commit-config \
   --branch-name argocd/cluster-philly \
   --destination-path argocd/clusters/ \
   --file-name philly.yaml \
-  --git-token env:GITHUB_TOKEN \
+  --git-token env://GITHUB_TOKEN \
   --create-pr=true \
   --base-branch main \
   --pr-title "Register Argo CD cluster: philly" \
@@ -230,7 +233,7 @@ dagger call -m argocd commit-config \
   --branch-name argocd/cluster-philly \
   --destination-path argocd/clusters/ \
   --file-name philly.yaml \
-  --git-token env:GITHUB_TOKEN \
+  --git-token env://GITHUB_TOKEN \
   --create-pr=true \
   --merge-pr=true \
   --merge-method squash \
@@ -301,7 +304,7 @@ dagger call -m argocd create-vault-issuer \
   --cluster-name homerun2-dev \
   --kubeconfig-source-file secrets/kubeconfigs/homerun2-dev.yaml \
   --vault-env-file secrets/envs/vault-infra-labul.enc.yaml \
-  --sops-key env:SOPS_AGE_KEY \
+  --sops-key env://SOPS_AGE_KEY \
   --progress plain
 ```
 
@@ -311,7 +314,7 @@ dagger call -m argocd create-vault-issuer \
   --cluster-name homerun2-dev \
   --kubeconfig-source-file secrets/kubeconfigs/homerun2-dev.yaml \
   --vault-env-file secrets/envs/vault-infra-labul.enc.yaml \
-  --sops-key env:SOPS_AGE_KEY \
+  --sops-key env://SOPS_AGE_KEY \
   --target-namespace cert-manager \
   --token-secret-name cert-manager-vault-token \
   --ca-secret-name vault-pki-ca \
@@ -417,7 +420,7 @@ dagger call -m argocd create-vault-kubernetes-auth \
   --cluster-name homerun2-dev \
   --kubeconfig-source-file secrets/kubeconfigs/homerun2-dev.yaml \
   --vault-env-file secrets/envs/vault-infra-labul.enc.yaml \
-  --sops-key env:SOPS_AGE_KEY \
+  --sops-key env://SOPS_AGE_KEY \
   --progress plain
 ```
 
@@ -427,7 +430,7 @@ dagger call -m argocd create-vault-kubernetes-auth \
   --cluster-name homerun2-dev \
   --kubeconfig-source-file secrets/kubeconfigs/homerun2-dev.yaml \
   --vault-env-file secrets/envs/vault-infra-labul.enc.yaml \
-  --sops-key env:SOPS_AGE_KEY \
+  --sops-key env://SOPS_AGE_KEY \
   --token-policies "read-homerun2-pr,read-shared-config" \
   --token-ttl 7200 \
   --progress plain
@@ -439,7 +442,7 @@ dagger call -m argocd create-vault-kubernetes-auth \
   --cluster-name foo-dev \
   --kubeconfig-source-file secrets/kubeconfigs/foo-dev.yaml \
   --vault-env-file secrets/envs/vault-infra-labul.enc.yaml \
-  --sops-key env:SOPS_AGE_KEY \
+  --sops-key env://SOPS_AGE_KEY \
   --auth-name eso \
   --namespace external-secrets \
   --token-policies read-foo-pr \
@@ -515,7 +518,7 @@ dagger call -m argocd bootstrap-clusterbook-cluster \
 dagger call -m argocd bootstrap-clusterbook-cluster \
   --name=philly --network-key=10.31.101 \
   --deploy=true \
-  --kube-config env:KUBECONFIG \
+  --kube-config env://KUBECONFIG \
   --progress plain
 ```
 
@@ -525,7 +528,7 @@ dagger call -m argocd bootstrap-clusterbook-cluster \
   --name=philly --network-key=10.31.101 \
   --commit-to-git=true \
   --repository stuttgart-things/fleet \
-  --git-token env:GITHUB_TOKEN \
+  --git-token env://GITHUB_TOKEN \
   --branch-name argocd/cluster-philly \
   --destination-path argocd/clusters/ \
   --file-name philly.yaml \
@@ -538,10 +541,10 @@ dagger call -m argocd bootstrap-clusterbook-cluster \
 # BOOTSTRAP — full lifecycle: render + deploy + commit + PR + auto-merge
 dagger call -m argocd bootstrap-clusterbook-cluster \
   --values-file=/tmp/philly-values.yaml \
-  --deploy=true --kube-config env:KUBECONFIG \
+  --deploy=true --kube-config env://KUBECONFIG \
   --commit-to-git=true \
   --repository stuttgart-things/fleet \
-  --git-token env:GITHUB_TOKEN \
+  --git-token env://GITHUB_TOKEN \
   --branch-name argocd/cluster-philly \
   --destination-path argocd/clusters/ \
   --file-name philly.yaml \
@@ -553,15 +556,15 @@ dagger call -m argocd bootstrap-clusterbook-cluster \
 # BOOTSTRAP — auto-detect network-key + render & commit kubeconfig Secret
 dagger call -m argocd bootstrap-clusterbook-cluster \
   --name=kind-dev-test1 \
-  --kube-config=env:KUBECONFIG \
+  --kube-config=env://KUBECONFIG \
   --detect-network-key=true \
   --render-kubeconfig-secret=true \
   --kubeconfig-source-file=/home/sthings/projects/stuttgart-things/secrets/kubeconfigs/kind-dev-test1.yaml \
-  --sops-key=env:SOPS_AGE_KEY \
-  --age-public-key=env:AGE_PUBLIC_KEY \
+  --sops-key=env://SOPS_AGE_KEY \
+  --age-public-key=env://AGE_PUBLIC_KEY \
   --commit-to-git=true \
   --repository=stuttgart-things/fleet \
-  --git-token=env:GITHUB_TOKEN \
+  --git-token=env://GITHUB_TOKEN \
   --branch-name=argocd/cluster-kind-dev-test1 \
   --destination-path=argocd/clusters/ \
   --file-name=kind-dev-test1.yaml \

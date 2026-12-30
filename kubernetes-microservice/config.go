@@ -8,13 +8,17 @@ import (
 	"strings"
 )
 
+// Config asks a model which resources of the cluster answer a question, reads them
+// and returns the answer.
+//
+// +cache="session"
 func (m *KubernetesMicroservice) Config(
 	ctx context.Context,
 	// The scope/prompt that defines what cluster information to gather
 	promptScope string,
 	kubeConfig *dagger.Secret,
 	// +optional
-	// +default="claude-3-5-sonnet-20241022"
+	// +default="claude-sonnet-5-6"
 	model string,
 	// +optional
 	namespace string,
@@ -37,26 +41,16 @@ func (m *KubernetesMicroservice) Config(
 	}
 
 	// Step 1: Use AI to determine what kubectl commands to run based on the user's request
-	planEnvironment := dag.Env().
-		WithStringInput("user_request", promptScope, "the user's request describing what they want to know").
-		WithStringInput("namespace", namespace, "optional namespace filter, empty means cluster-wide").
-		WithStringOutput("kubectl_commands", "JSON array of kubectl commands to execute")
-
-	// Add context file content if provided
+	request := section("User's request", promptScope) +
+		section("Namespace filter", namespace)
 	if contextContent != "" {
-		planEnvironment = planEnvironment.
-			WithStringInput("context_file", contextContent, "additional context file content for validation")
+		request += section("Context file", contextContent)
 	}
 
-	planWork := dag.LLM().
-		WithModel(model).
-		WithEnv(planEnvironment).
-		WithPrompt(`
+	commandsJSON, err := ask(ctx, model, `
 			You are a Kubernetes expert. Based on the user's request, determine what kubectl commands to run to gather the necessary cluster information.
 
-			User's request: $user_request
-			Namespace filter: $namespace (if empty, consider cluster-wide resources)
-			Context file (if provided): $context_file
+			The message has the user's request, a namespace filter (if empty, consider cluster-wide resources) and sometimes a context file.
 
 			Examples of what users might ask:
 			- "which cluster issuer is installed" -> check clusterissuers (cluster-wide resource, namespace: "")
@@ -74,7 +68,7 @@ func (m *KubernetesMicroservice) Config(
 			- For helmfile/manifest validation: check referenced resources like storageclasses, clusterissuers, ingressclasses, ingress domains
 			- Extract specific values from context file that need cluster validation (e.g., domain names, storage class names, issuer names)
 
-			Generate output 'kubectl_commands' containing a JSON array of kubectl command objects. Each object should have:
+			Reply with a JSON array of kubectl command objects. Each object should have:
 			{
 				"operation": "get",
 				"resourceKind": "resource-type",
@@ -96,7 +90,7 @@ func (m *KubernetesMicroservice) Config(
 			- If resource is cluster-wide: use empty string "" for namespace
 			- If user wants to see namespace-scoped resources across ALL namespaces: use "ALL" for namespace
 
-			Return ONLY valid JSON array in the 'kubectl_commands' output, no additional text or markdown formatting.
+			Return ONLY the valid JSON array, no additional text or markdown formatting.
 			Example outputs:
 			[
 				{"operation": "get", "resourceKind": "clusterissuers", "namespace": "", "description": "check for cert-manager cluster issuers"},
@@ -119,17 +113,9 @@ func (m *KubernetesMicroservice) Config(
 				{"operation": "get", "resourceKind": "clusterissuers", "namespace": "", "description": "get cluster-wide issuers"},
 				{"operation": "get", "resourceKind": "issuers", "namespace": "ALL", "description": "get namespace-scoped issuers"}
 			]
-		`)
-
-	// Get the planned kubectl commands from the environment output
-	commandsJSON, err := planWork.Env().Output("kubectl_commands").AsString(ctx)
+		`, request)
 	if err != nil {
-		return nil, fmt.Errorf("failed to get LLM output: %w", err)
-	}
-
-	// Debug: Check if commandsJSON is empty
-	if commandsJSON == "" {
-		return nil, fmt.Errorf("LLM returned empty response for kubectl_commands output")
+		return nil, fmt.Errorf("failed to plan the kubectl commands: %w", err)
 	}
 
 	// Step 2: Parse the JSON plan and execute kubectl commands dynamically
@@ -163,19 +149,10 @@ func (m *KubernetesMicroservice) Config(
 	}
 
 	// Execute each planned kubectl command and collect results
-	clusterDataEnvironment := dag.Env().
-		WithStringInput("user_request", promptScope, "the user's original request").
-		WithStringInput("namespace", namespace, "optional namespace filter").
-		WithStringInput("kubectl_plan", commandsJSON, "the planned kubectl commands")
-
-	// Add context file to analysis environment if provided
-	if contextContent != "" {
-		clusterDataEnvironment = clusterDataEnvironment.
-			WithStringInput("context_file", contextContent, "context file content for validation against cluster state")
-	}
+	clusterData := request + section("Planned queries", cleanJSON)
 
 	// Loop through each planned command and execute it
-	for i, cmd := range commands {
+	for _, cmd := range commands {
 		result, err := dag.Kubernetes().Command(
 			ctx,
 			dagger.KubernetesCommandOpts{
@@ -192,32 +169,14 @@ func (m *KubernetesMicroservice) Config(
 			result = fmt.Sprintf("Error querying %s: %v", cmd.ResourceKind, err)
 		}
 
-		// Add each result to the environment with a unique key
-		envKey := fmt.Sprintf("query_%d_%s", i, cmd.ResourceKind)
-		envDescription := fmt.Sprintf("%s: %s", cmd.ResourceKind, cmd.Description)
-		clusterDataEnvironment = clusterDataEnvironment.
-			WithStringInput(envKey, result, envDescription)
+		clusterData += section(fmt.Sprintf("Result for %s (%s)", cmd.ResourceKind, cmd.Description), result)
 	}
 
 	// Step 3: Use AI to analyze the gathered information and generate configuration
-	// Build the dynamic prompt showing all query results
-	promptBuilder := `You are a Kubernetes configuration expert.
+	configuration, err := ask(ctx, model, `
+You are a Kubernetes configuration expert.
 
-User's request: $user_request
-Namespace filter: $namespace (if empty, cluster-wide query)
-Context file (if provided): $context_file
-
-Planned queries executed: $kubectl_plan
-
-Query results from the cluster:`
-
-	// Add references to each query result
-	for i, cmd := range commands {
-		envKey := fmt.Sprintf("query_%d_%s", i, cmd.ResourceKind)
-		promptBuilder += fmt.Sprintf("\n- %s (%s): $%s", cmd.ResourceKind, cmd.Description, envKey)
-	}
-
-	promptBuilder += `
+The message has the user's request, a namespace filter (if empty, cluster-wide query), sometimes a context file, the planned queries and their results from the cluster.
 
 Analyze the query results and answer the user's question.
 
@@ -235,23 +194,9 @@ When a context file is provided:
 - Suggest corrections with actual cluster values
 
 Be concise and data-driven.
-`
-
-	configWork := dag.LLM().
-		WithModel(model).
-		WithEnv(clusterDataEnvironment).
-		WithPrompt(promptBuilder)
-
-	// Get the AI-generated configuration/response
-	// Use LastReply() to get the LLM's direct output
-	configuration, err := configWork.LastReply(ctx)
+`, clusterData)
 	if err != nil {
-		return nil, err
-	}
-
-	// Check if we got valid output
-	if configuration == "" || configuration == "(no reply)" {
-		return nil, fmt.Errorf("LLM did not generate any analysis output")
+		return nil, fmt.Errorf("failed to analyze the query results: %w", err)
 	}
 
 	// Return as a file

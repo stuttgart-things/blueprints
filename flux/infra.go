@@ -170,10 +170,10 @@ func (m *Flux) BootstrapInfra(
 			return "", fmt.Errorf("bootstrap-infra: commitToGit needs repository and gitToken")
 		}
 		msg := fmt.Sprintf("Add rendered Flux infrastructure kustomizations (%s)", strings.Join(wanted, ", "))
-		if _, err := dag.Git().AddFolderToGithubBranch(
+		if _, err := dag.Git().AddFolderToGitHubBranch(
 			ctx, repository, branchName, msg, gitToken, commitDir, destinationPath,
 		); err != nil {
-			if strings.Contains(err.Error(), "no changes to commit") {
+			if strings.Contains(errorText(err), "no changes to commit") {
 				fmt.Fprintf(&report, "  commit   no changes (%s already up-to-date)\n", repository)
 			} else {
 				return "", fmt.Errorf("bootstrap-infra: commit: %w", err)
@@ -357,7 +357,7 @@ func renderKustomization(
 	// anyway: the generated client drops optional arguments that equal the
 	// zero value, so `FormatOutput: false` is never transmitted.
 	return dag.Kcl().Run(dagger.KclRunOpts{
-		OciSource:      ociSource,
+		OCISource:      ociSource,
 		ParametersFile: paramsFile,
 		Entrypoint:     entrypoint,
 	}).Contents(ctx)

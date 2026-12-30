@@ -5,7 +5,7 @@ import (
 	"dagger/repository-linting/internal/dagger"
 )
 
-// LintYAML lints YAML files in the provided directory
+// LintMarkdown lints Markdown files in the provided directory
 func (m *RepositoryLinting) LintMarkdown(
 	ctx context.Context,
 	// +optional

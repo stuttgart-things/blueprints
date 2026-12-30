@@ -26,7 +26,7 @@ With Git integration (create branch and commit):
 ```bash
 dagger call -m configuration render-flux-kustomization \
   --oci-source ghcr.io/stuttgart-things/kcl-flux-instance \
-  --token=env:GITHUB_TOKEN \
+  --token=env://GITHUB_TOKEN \
   --branch-name=test \
   --create-branch=true \
   --commit-changes=true \
@@ -43,7 +43,7 @@ Full example with all parameters:
 dagger call -m configuration vsphere-vm \
   --src ./ \
   --config-parameters "name=demo-infra1,count=4,ram=8192,template=sthings-u24,disk=64,cpu=8,firmware=bios,vm_folder=stuttgart-things/testing,datacenter=/LabUL,datastore=/LabUL/datastore/UL-ESX-SAS-02,resourcePool=/LabUL/host/Cluster-V6.5/Resources,network=/LabUL/network/LAB-10.31.103,useVault=false,vaultSecretPath=vsphere-labul" \
-  --token=env:GITHUB_TOKEN \
+  --token=env://GITHUB_TOKEN \
   --repository "stuttgart-things/blueprints" \
   --branch-name test \
   --commit-message "Add vSphere VM configuration" \
@@ -97,17 +97,5 @@ dagger call -m configuration render-metadata \
   --template-path osaka-profile.yaml.tmpl \
   --data-files osaka-profile-vars.yaml \
   export --path /tmp/execution-output \
-  -vv --progress plain
-```
-
-### Render VM README
-
-```bash
-dagger call -m configuration render-vm-readme \
-  --src ./tests/configuration \
-  --template-path README.md.tmpl \
-  --data-files vm-ansible.yaml,other-vars.yaml \
-  --config-parameters="vm=demo3,profile=baseos" \
-  export --path /tmp/demo3 \
   -vv --progress plain
 ```

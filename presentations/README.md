@@ -1,5 +1,8 @@
 # stuttgart-things/blueprints/presentations
 
+> Needs Dagger CLI and engine **1.0 or later**. With 0.21, use a tag up to
+> `v3.12.5`, see [Dagger version](../README.md#dagger-version).
+
 <details>
   <summary>EXAMPLE CONFIGURATION</summary>
 
@@ -71,8 +74,14 @@ export --path=tests/presentations/example-site/home \
 
 ```bash
 dagger call -m presentations serve \
---config=tests/presentations/example-site/hugo.toml \
 --content=tests/presentations/example-site \
 --port=4146 \
 up --progress plain
+```
+
+`serve` uses a pinned version of Hugo. It no longer accepts `languageCode`, so
+rename the key in the `hugo.toml` of an existing presentation:
+
+```toml
+locale = "en-us"   # was: languageCode = "en-us"
 ```

@@ -10,6 +10,8 @@ import (
 // ApplyConfig applies a rendered config file to the cluster. The target
 // namespace is created (server-side, kubectl apply on a Namespace doc)
 // before the manifests are applied.
+//
+// +cache="never"
 func (m *Argocd) ApplyConfig(
 	ctx context.Context,
 	// Rendered config file (from render-clusterbook-cluster-config or local YAML)

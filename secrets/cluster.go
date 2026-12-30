@@ -45,7 +45,7 @@ const toolboxImage = "cgr.dev/chainguard/wolfi-base:latest"
 //	dagger call -m secrets generate-cluster-secrets \
 //	  --cluster-profile clusters/edge-01/cluster-secrets.yaml \
 //	  --profile-dir profiles/secrets \
-//	  --master-age-key file:~/.config/sops/age/master.txt \
+//	  --master-age-key file://~/.config/sops/age/master.txt \
 //	  --escrow-recipients age1... \
 //	  --existing clusters/edge-01/cluster-secrets \
 //	  --sops-ref-dir . \
@@ -91,7 +91,7 @@ func (m *Secrets) GenerateClusterSecrets(
 	vaultSecretID *dagger.Secret,
 	// CA certificate for a Vault with a private PKI
 	// +optional
-	vaultCACert *dagger.File,
+	vaultCacert *dagger.File,
 	// Generated values to regenerate: comma-separated <secret> or <secret>:<key>
 	// +optional
 	rotate string,
@@ -154,7 +154,7 @@ func (m *Secrets) GenerateClusterSecrets(
 	}
 	vaultDocs, err := fetchVault(ctx, tools, clustersecrets.VaultPaths(refs), vaultConn{
 		addr: vaultAddr, service: vaultService, token: vaultToken,
-		roleID: vaultRoleID, secretID: vaultSecretID, caCert: vaultCACert,
+		roleID: vaultRoleID, secretID: vaultSecretID, caCert: vaultCacert,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("generate-cluster-secrets: %w", err)

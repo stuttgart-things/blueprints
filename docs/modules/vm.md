@@ -9,7 +9,6 @@ Terraform + Ansible workflows with SOPS/Vault integration, profile-based local a
 - SOPS-encrypted secrets support
 - HashiCorp Vault integration
 - Profile-based workflow configuration
-- T-shirt size VM configurations
 
 ## Usage
 
@@ -21,8 +20,8 @@ Basic Ansible execution without inventory:
 dagger call -m vm execute-ansible \
   --playbooks "sthings.baseos.setup" \
   --hosts "10.31.103.58" \
-  --ssh-user=env:SSH_USER \
-  --ssh-password=env:SSH_PASSWORD \
+  --ssh-user=env://SSH_USER \
+  --ssh-password=env://SSH_PASSWORD \
   --progress plain -vv
 ```
 
@@ -32,8 +31,8 @@ With requirements file and multiple playbooks:
 dagger call -m vm execute-ansible \
   --playbooks "sthings.baseos.setup,sthings.container.kind_xplane" \
   --hosts "10.31.103.27" \
-  --ssh-user=env:SSH_USER \
-  --ssh-password=env:SSH_PASSWORD \
+  --ssh-user=env://SSH_USER \
+  --ssh-password=env://SSH_PASSWORD \
   --requirements /tmp/requirements.yaml \
   --progress plain -vv
 ```
@@ -46,9 +45,9 @@ dagger call -m vm execute-ansible \
   --playbooks tests/vm/ansible/vault-test.yaml \
   --requirements tests/vm/ansible/requirements.yaml \
   --inventory tests/vm/ansible/inventory \
-  --vaultAppRoleID env:VAULT_ROLE_ID \
-  --vaultSecretID env:VAULT_SECRET_ID \
-  --vaultURL env:VAULT_ADDR \
+  --vault-app-role-id env://VAULT_ROLE_ID \
+  --vault-secret-id env://VAULT_SECRET_ID \
+  --vault-url env://VAULT_ADDR \
   -vv --progress plain
 ```
 
@@ -64,10 +63,10 @@ dagger call -m vm bake-local \
   --terraform-dir ~/projects/terraform/vms/sthings-runner/ \
   --encrypted-file /home/sthings/projects/stuttgart-things/terraform/secrets/labda-terraform.tfvars.enc.json \
   --operation apply \
-  --sops-key=env:SOPS_AGE_KEY \
+  --sops-key=env://SOPS_AGE_KEY \
   --ansible-requirements-file tests/vm/requirements.yaml \
-  --ansible-user=env:SSH_USER \
-  --ansible-password=env:SSH_PASSWORD \
+  --ansible-user=env://SSH_USER \
+  --ansible-password=env://SSH_PASSWORD \
   --ansible-parameters "send_to_homerun=false" \
   --ansible-playbooks "sthings.baseos.setup" \
   -vv --progress plain \
@@ -79,13 +78,13 @@ With Vault secrets:
 ```bash
 dagger call -m vm bake-local \
   --terraform-dir ~/projects/terraform/vms/sthings-runner \
-  --vault-secret-id env:VAULT_SECRET_ID \
-  --vault-role-id env:VAULT_ROLE_ID \
+  --vault-secret-id env://VAULT_SECRET_ID \
+  --vault-role-id env://VAULT_ROLE_ID \
   --variables "vault_addr=https://vault-vsphere.tiab.labda.sva.de:8200" \
   --ansible-requirements-file tests/vm/requirements.yaml \
   --ansible-playbooks "sthings.baseos.setup" \
-  --ansible-user=env:ANSIBLE_USER \
-  --ansible-password=env:ANSIBLE_PASSWORD \
+  --ansible-user=env://ANSIBLE_USER \
+  --ansible-password=env://ANSIBLE_PASSWORD \
   --ansible-wait-timeout=90 \
   --progress plain -vv \
   export --path=~/projects/terraform/vms/sthings-runner/
@@ -114,11 +113,11 @@ Run with profile:
 ```bash
 dagger call -m vm bake-local-by-profile \
   --src ./ \
-  --profile vm.yaml \
-  --vault-secret-id env:VAULT_SECRET_ID \
-  --vault-role-id env:VAULT_ROLE_ID \
-  --ansible-user env:ANSIBLE_USER \
-  --ansible-password env:ANSIBLE_PASSWORD \
+  --profile-file vm.yaml \
+  --vault-secret-id env://VAULT_SECRET_ID \
+  --vault-role-id env://VAULT_ROLE_ID \
+  --ansible-user env://ANSIBLE_USER \
+  --ansible-password env://ANSIBLE_PASSWORD \
   --progress plain -vv \
   export --path ./
 ```
@@ -129,13 +128,13 @@ dagger call -m vm bake-local-by-profile \
 dagger call -m vm bake-local \
   --operation destroy \
   --terraform-dir ~/projects/terraform/vms/sthings-runner/ \
-  --vault-secret-id env:VAULT_SECRET_ID \
-  --vault-role-id env:VAULT_ROLE_ID \
+  --vault-secret-id env://VAULT_SECRET_ID \
+  --vault-role-id env://VAULT_ROLE_ID \
   --variables "vault_addr=https://vault-vsphere.example.com:8200" \
   --ansible-requirements-file tests/vm/requirements.yaml \
   --ansible-playbooks "sthings.baseos.setup" \
-  --ansible-user=env:ANSIBLE_USER \
-  --ansible-password=env:ANSIBLE_PASSWORD \
+  --ansible-user=env://ANSIBLE_USER \
+  --ansible-password=env://ANSIBLE_PASSWORD \
   --progress plain -vv
 ```
 
@@ -152,8 +151,8 @@ Apply:
 dagger call -m vm execute-terraform \
   --terraform-dir tests/vmtemplate/tftest \
   --operation apply \
-  --vault-secret-id env:VAULT_SECRET_ID \
-  --vault-role-id env:VAULT_ROLE_ID \
+  --vault-secret-id env://VAULT_SECRET_ID \
+  --vault-role-id env://VAULT_ROLE_ID \
   --variables "vault_addr=https://vault-vsphere.example.com:8200" \
   --progress plain -vv \
   export --path=/tmp/dagger/tests/terraform/
@@ -165,8 +164,8 @@ Destroy:
 dagger call -m vm execute-terraform \
   --terraform-dir /tmp/dagger/tests/terraform/ \
   --operation destroy \
-  --vault-secret-id env:VAULT_SECRET_ID \
-  --vault-role-id env:VAULT_ROLE_ID \
+  --vault-secret-id env://VAULT_SECRET_ID \
+  --vault-role-id env://VAULT_ROLE_ID \
   --variables "vault_addr=https://vault-example.com:8200" \
   --progress plain -vv
 ```
@@ -176,7 +175,7 @@ Apply with SOPS-decrypted tfvars + Kubernetes state backend:
 ```bash
 dagger call -m vm execute-terraform \
   --terraform-dir /path/to/terraform/configs \
-  --sops-age-key env:SOPS_AGE_KEY \
+  --sops-age-key env://SOPS_AGE_KEY \
   --encrypted-files "terraform.tfvars.sops.json" \
   --kube-config file:///path/to/.kube/my-cluster \
   --kube-config-path "/path/to/.kube/my-cluster" \
@@ -188,7 +187,7 @@ Apply with Kubernetes-secret-to-tfvar lookup (e.g. inject Vault root token):
 ```bash
 dagger call -m vm execute-terraform \
   --terraform-dir /path/to/terraform/configs \
-  --sops-age-key env:SOPS_AGE_KEY \
+  --sops-age-key env://SOPS_AGE_KEY \
   --encrypted-files "terraform.tfvars.sops.json" \
   --kube-config file:///path/to/.kube/my-cluster \
   --kube-secret-name "vault-root-token" \
@@ -201,8 +200,8 @@ dagger call -m vm execute-terraform \
 ### Decrypt SOPS File
 
 ```bash
-dagger call -m vm decrypt-sops \
-  --sops-key=env:SOPS_AGE_KEY \
+dagger call -m secrets decrypt \
+  --sops-key=env://SOPS_AGE_KEY \
   --encrypted-file tests/vm/terraform.tfvars.enc.json
 ```
 
@@ -212,15 +211,6 @@ dagger call -m vm decrypt-sops \
 dagger call -m vm output-terraform-run \
   --terraform-dir=~/tmp/dagger/tests/terraform/ \
   --progress plain -vv
-```
-
-### Get T-Shirt Size
-
-```bash
-dagger call -m vm tshirt-size \
-  --config-file=tests/vm/config/vm-tshirt-sizes.yaml \
-  --size=medium \
-  -vv --progress plain
 ```
 
 ## Parameters
@@ -235,8 +225,8 @@ dagger call -m vm tshirt-size \
 | `--ssh-password` | SSH password |
 | `--requirements` | Path to requirements file |
 | `--inventory` | Path to inventory file |
-| `--inventoryType` | Inventory type (default, cluster) |
-| `--parameters` | Additional Ansible parameters |
+| `--inventory-type` | Inventory type (simple, cluster) |
+| `--parameters` | Additional Ansible parameters, comma-separated `key=value` |
 
 ### bake-local
 

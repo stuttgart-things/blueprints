@@ -6,6 +6,9 @@ import (
 	"fmt"
 )
 
+// RunBakeStage builds and pushes an image.
+//
+// +cache="never"
 func (m *KubernetesMicroservice) RunBakeStage(
 	ctx context.Context,
 	// The source directory

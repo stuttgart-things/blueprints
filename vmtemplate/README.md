@@ -1,5 +1,8 @@
 # stuttgart-things/blueprints/vmtemplate
 
+> Needs Dagger CLI and engine **1.0 or later**. With 0.21, use a tag up to
+> `v3.12.5`, see [Dagger version](../README.md#dagger-version).
+
 ## ARCHITECTURE
 
 ```
@@ -55,9 +58,9 @@ run-vsphere-workflow \
 --packer-config vsphere-base-os.pkr.hcl \
 --packer-version 1.13.1 \
 --vault-addr $(echo $VAULT_ADDR) \
---vault-token env:VAULT_TOKEN \
---vault-role-id env:VAULT_ROLE_ID \
---vault-secret-id env:VAULT_SECRET_ID \
+--vault-token env://VAULT_TOKEN \
+--vault-role-id env://VAULT_ROLE_ID \
+--vault-secret-id env://VAULT_SECRET_ID \
 --progress plain -vv -vv 2>&1 |tee /tmp/packer-log.txt
 ```
 
@@ -82,13 +85,13 @@ run-vsphere-workflow \
 --packer-config vsphere-base-os.pkr.hcl \
 --packer-version 1.13.1 \
 --vault-addr $(echo $VAULT_ADDR) \
---vault-token env:VAULT_TOKEN \
---vault-role-id env:VAULT_ROLE_ID \
---vault-secret-id env:VAULT_SECRET_ID \
+--vault-token env://VAULT_TOKEN \
+--vault-role-id env://VAULT_ROLE_ID \
+--vault-secret-id env://VAULT_SECRET_ID \
 --test-vm \
 --test-playbooks test-baseos.yaml \
---ssh-user env:SSH_USER \
---ssh-password env:SSH_PASSWORD \
+--ssh-user env://SSH_USER \
+--ssh-password env://SSH_PASSWORD \
 --ansible-wait-timeout 60 \
 --progress plain -vv -vv 2>&1 |tee /tmp/packer-log.txt
 ```
@@ -117,20 +120,20 @@ run-vsphere-workflow \
 --packer-config vsphere-base-os.pkr.hcl \
 --packer-version 1.13.1 \
 --vault-addr $(echo $VAULT_ADDR) \
---vault-token env:VAULT_TOKEN \
---vault-role-id env:VAULT_ROLE_ID \
---vault-secret-id env:VAULT_SECRET_ID \
+--vault-token env://VAULT_TOKEN \
+--vault-role-id env://VAULT_ROLE_ID \
+--vault-secret-id env://VAULT_SECRET_ID \
 --test-vm \
 --test-playbooks test-baseos.yaml \
---ssh-user env:SSH_USER \
---ssh-password env:SSH_PASSWORD \
+--ssh-user env://SSH_USER \
+--ssh-password env://SSH_PASSWORD \
 --ansible-wait-timeout 60 \
 --promote-template \
 --golden-template-name ubuntu25-base \
 --golden-template-folder "/LabUL/vm/golden" \
---vcenter env:VCENTER_URL \
---vcenter-username env:VCENTER_USERNAME \
---vcenter-password env:VCENTER_PASSWORD \
+--vcenter env://VCENTER_URL \
+--vcenter-username env://VCENTER_USERNAME \
+--vcenter-password env://VCENTER_PASSWORD \
 --progress plain -vv -vv 2>&1 |tee /tmp/packer-log.txt
 ```
 
@@ -165,7 +168,7 @@ render-and-commit \
 --env-dir /home/sthings/projects/stuttgart-things/packer/environments \
 --variables-files "labul-vsphere-v2.yaml,build-vars.yaml" \
 --repository stuttgart-things/stuttgart-things \
---token env:GITHUB_TOKEN \
+--token env://GITHUB_TOKEN \
 --create-branch \
 --branch-name "feat/rendered-ubuntu25-labul-config" \
 --commit-config \

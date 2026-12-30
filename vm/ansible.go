@@ -6,6 +6,10 @@ import (
 	"fmt"
 )
 
+// ExecuteAnsible runs Ansible playbooks against hosts. They run on every call,
+// also with the same input.
+//
+// +cache="never"
 func (m *Vm) ExecuteAnsible(
 	ctx context.Context,
 	// +optional
@@ -51,16 +55,14 @@ func (m *Vm) ExecuteAnsible(
 	// +optional
 	// +default="simple"
 	inventoryType string,
-	// Any value that changes between runs -- a timestamp, a CI run id. Forces a
-	// fresh fetch of the remote requirements AND a real playbook run instead of
-	// a cached one (the value goes into src as a marker file). Leave empty to
-	// keep Dagger's caching.
+	// No longer needed, every call runs the playbooks and renders the requirements
+	// again. Kept for existing callers
 	// +optional
 	// +default=""
 	cacheBuster string,
 ) (bool, error) {
 
-	prep, err := m.prepareAnsibleExecution(ctx, src, requirements, inventory, hosts, parameters, parametersFile, requirementsTemplate, requirementsData, inventoryType, cacheBuster)
+	prep, err := m.prepareAnsibleExecution(ctx, src, requirements, inventory, hosts, parameters, parametersFile, requirementsTemplate, requirementsData, inventoryType)
 	if err != nil {
 		return false, err
 	}
@@ -83,10 +85,6 @@ func (m *Vm) ExecuteAnsible(
 		})
 }
 
-// cacheBusterMarker is the file prepareAnsibleExecution writes the cache
-// buster into. Same name as in the configuration module.
-const cacheBusterMarker = ".dagger-cache-buster"
-
 // ansiblePrepResult holds the prepared inputs for Ansible execution.
 type ansiblePrepResult struct {
 	src          *dagger.Directory
@@ -108,7 +106,6 @@ func (m *Vm) prepareAnsibleExecution(
 	requirementsTemplate string,
 	requirementsData string,
 	inventoryType string,
-	cacheBuster string,
 ) (*ansiblePrepResult, error) {
 
 	if src == nil {
@@ -145,18 +142,9 @@ func (m *Vm) prepareAnsibleExecution(
 				TemplatePaths: requirementsTemplate,
 				DataFile:      requirementsData,
 				StrictMode:    false,
-				CacheBuster:   cacheBuster,
 			},
 		)
 		requirements = generatedRequirements.File("requirements.yaml")
-	}
-
-	// WRITE THE CACHE BUSTER INTO THE DIRECTORY THE PLAYBOOKS RUN IN. Without
-	// it the exec sees the same src, inventory, requirements and parameters as
-	// the last run and answers from cache: no PLAY RECAP, but true (#199). The
-	// dot-file is never read, and this also covers an explicit --requirements.
-	if cacheBuster != "" {
-		src = src.WithNewFile(cacheBusterMarker, cacheBuster)
 	}
 
 	// MERGE PARAMETERS FROM FILE AND STRING (STRING HAS HIGHER PRIORITY)

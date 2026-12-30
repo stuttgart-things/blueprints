@@ -44,7 +44,6 @@ func (m *Flux) Destroy(
 ) (string, error) {
 
 	var results []string
-	kubectlImage := "bitnami/kubectl:latest"
 
 	// =========================================================================
 	// Phase 0: Delete FluxInstance CR
@@ -54,7 +53,7 @@ func (m *Flux) Destroy(
 		WithExec([]string{"kubectl", "delete", "fluxinstance", "--all", "-n", namespace, "--ignore-not-found=true"}).
 		Stdout(ctx)
 	if err != nil {
-		results = append(results, fmt.Sprintf("Phase 0: Warning — delete FluxInstance: %v", err))
+		results = append(results, fmt.Sprintf("Phase 0: Warning — delete FluxInstance: %s", errorText(err)))
 	} else {
 		results = append(results, "Phase 0: FluxInstance CRs deleted")
 	}
@@ -67,7 +66,7 @@ func (m *Flux) Destroy(
 		WithExec([]string{"kubectl", "delete", "secret", "--all", "-n", namespace, "--ignore-not-found=true"}).
 		Stdout(ctx)
 	if err != nil {
-		results = append(results, fmt.Sprintf("Phase 1: Warning — delete secrets: %v", err))
+		results = append(results, fmt.Sprintf("Phase 1: Warning — delete secrets: %s", errorText(err)))
 	} else {
 		results = append(results, "Phase 1: Flux secrets deleted")
 	}
@@ -79,7 +78,7 @@ func (m *Flux) Destroy(
 	err = dag.Helm().HelmfileOperation(
 		ctx,
 		dagger.HelmHelmfileOperationOpts{
-			Src:             stampDir(src),
+			Src:             src,
 			HelmfileRef:     helmfileRef,
 			Operation:       "destroy",
 			KubeConfig:      kubeConfig,
@@ -88,7 +87,7 @@ func (m *Flux) Destroy(
 		},
 	)
 	if err != nil {
-		results = append(results, fmt.Sprintf("Phase 2: Warning — helmfile destroy: %v", err))
+		results = append(results, fmt.Sprintf("Phase 2: Warning — helmfile destroy: %s", errorText(err)))
 	} else {
 		results = append(results, "Phase 2: Flux operator uninstalled via Helmfile destroy")
 	}
@@ -101,7 +100,7 @@ func (m *Flux) Destroy(
 		WithExec([]string{"kubectl", "delete", "namespace", namespace, "--ignore-not-found=true", "--timeout=120s"}).
 		Stdout(ctx)
 	if err != nil {
-		results = append(results, fmt.Sprintf("Phase 3: Warning — delete namespace: %v", err))
+		results = append(results, fmt.Sprintf("Phase 3: Warning — delete namespace: %s", errorText(err)))
 	} else {
 		results = append(results, fmt.Sprintf("Phase 3: Namespace %s deleted", namespace))
 	}
@@ -400,7 +399,7 @@ func (m *Flux) Bootstrap(
 	if applySecrets && len(secretDocs) > 0 {
 		msg, err := m.VerifySecrets(ctx, secretContent, namespace, kubeConfig)
 		if err != nil {
-			results = append(results, fmt.Sprintf("Phase 7: Warning — %v", err))
+			results = append(results, fmt.Sprintf("Phase 7: Warning — %s", errorText(err)))
 		} else {
 			results = append(results, fmt.Sprintf("Phase 7: %s", msg))
 		}

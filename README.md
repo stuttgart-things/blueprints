@@ -2,7 +2,7 @@
 
 **Blueprints** is a collection of modular, reusable Dagger pipelines for automating build, test, and deployment workflows in modern DevOps environments.
 
-> Dagger engine: **v0.21.9** (all modules; keep in step with `DAGGER_VERSION` in `.github/workflows/this-test-modules.yaml`) · sub-modules from [stuttgart-things/dagger](https://github.com/stuttgart-things/dagger), pinned per module (see each `dagger.json` file).
+> Needs Dagger CLI and engine **1.0 or later**, see [Dagger version](#dagger-version). The modules use those from [stuttgart-things/dagger](https://github.com/stuttgart-things/dagger), pinned in the `dagger-module.toml` of each module.
 
 ## Overview
 
@@ -29,7 +29,7 @@ These blueprints are designed for platform engineers, SREs, and developers who w
 ## Getting Started
 
 1. Clone this repository
-2. Install [Dagger](https://dagger.io/) and required dependencies
+2. Install [Dagger](https://docs.dagger.io/install) 1.0 or later, and Docker
 3. Explore each module's README for usage instructions and examples
 
 Example: Run AI-powered linting analysis
@@ -37,6 +37,27 @@ Example: Run AI-powered linting analysis
 ```bash
 dagger call -m repository-linting analyze-report --report-file /tmp/all-findings.txt export --path=/tmp/ai.txt
 ```
+
+## Dagger version
+
+All modules are built for and tested with Dagger 1.0.
+
+| Dagger CLI | Modules |
+|---|---|
+| 1.0 or later | `v4.0.0` or later, and `main` |
+| 0.21 | up to `v3.12.5`. Newer tags and `main` do not load |
+
+So always pin a tag, e.g. `github.com/stuttgart-things/blueprints/vm@v4.0.0`.
+
+Coming from 0.21:
+
+- Pass secrets as `env://NAME` and `file://PATH`. The short forms `env:NAME`
+  and `file:PATH` are refused.
+- `dagger call` and `dagger functions` still work, they are now called
+  `dagger api call` and `dagger api functions`.
+- `vm bake-local-by-profile` takes `--profile-file` instead of `--profile`.
+- The breaking changes of each module are in the
+  [notes of v4.0.0](https://github.com/stuttgart-things/blueprints/releases/tag/v4.0.0).
 
 ## Quick Examples
 
@@ -53,9 +74,9 @@ dagger call -m repository-linting analyze-report --report-file /tmp/all-findings
 - Flux (bootstrap on a cluster):
 	- `dagger call -m flux bootstrap --kube-config file://~/.kube/cluster --helmfile-ref git::https://github.com/stuttgart-things/helm.git@cicd/flux-operator.yaml.gotmpl --operator-version 0.61.0`
 - ArgoCD (render + deploy a clusterbook cluster registration):
-	- `dagger call -m argocd bootstrap-clusterbook-cluster --name=philly --network-key=10.31.101 --deploy=true --kube-config env:KUBECONFIG`
+	- `dagger call -m argocd bootstrap-clusterbook-cluster --name=philly --network-key=10.31.101 --deploy=true --kube-config file://~/.kube/cluster`
 - Secrets (decrypt a SOPS file):
-	- `dagger call -m secrets decrypt --sops-key env:SOPS_AGE_KEY --encrypted-file ./terraform.tfvars.enc.json`
+	- `dagger call -m secrets decrypt --sops-key env://SOPS_AGE_KEY --encrypted-file ./terraform.tfvars.enc.json`
 - Kubernetes Microservice (build image):
 	- `dagger call -m kubernetes-microservice bake-image --src tests/kubernetes-microservice --repository-name stuttgart-things/test --registry-url ttl.sh --tag 1.2.3 -vv`
 - Repository Linting (validate):
@@ -63,7 +84,7 @@ dagger call -m repository-linting analyze-report --report-file /tmp/all-findings
 - VM (bake locally with Terraform/Ansible):
 	- `dagger call -m vm bake-local --terraform-dir ~/projects/terraform/vms/sthings-runner/ --operation apply -vv`
 - VM-Template (Packer workflow):
-	- `dagger call -m vmtemplate run-vsphere-workflow --git-repository ~/projects/stuttgart-things/stuttgart-things --git-workdir packer/builds/ubuntu24-labda-vsphere -vv`
+	- `dagger call -m vmtemplate run-vsphere-workflow --packer-templates-dir packer/templates/ubuntu --packer-templates "vsphere-base-os.pkr.hcl.tmpl,user-data.tmpl" --build-dir packer/builds/ubuntu25-labul-vsphere-base-os --env-dir packer/environments --variables-files "labul-vsphere-v2.yaml,build-vars.yaml" --packer-config vsphere-base-os.pkr.hcl -vv`
 - Presentations (initialize):
 	- `dagger call -m presentations init --name backstage export --path=/tmp/presentation`
 

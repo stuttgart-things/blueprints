@@ -1,5 +1,8 @@
 # stuttgart-things/blueprints/configuration
 
+> Needs Dagger CLI and engine **1.0 or later**. With 0.21, use a tag up to
+> `v3.12.5`, see [Dagger version](../README.md#dagger-version).
+
 <details><summary>RENDER-FLUX-KUSTOMIZATION</summary>
 
 ```bash
@@ -13,7 +16,7 @@ render-flux-kustomization \
 dagger call -m configuration \
 render-flux-kustomization \
 --oci-source ghcr.io/stuttgart-things/kcl-flux-instance \
---token=env:GITHUB_TOKEN \
+--token=env://GITHUB_TOKEN \
 --branch-name=test \
 --create-branch=true \
 --commit-changes=true \
@@ -31,7 +34,7 @@ render-flux-kustomization \
 dagger call -m configuration vsphere-vm \
 --src ./ \
 --config-parameters "name=demo-infra1,count=4,ram=8192,template=sthings-u24,disk=64,cpu=8,firmware=bios,vm_folder=stuttgart-things/testing,datacenter=/LabUL,datastore=/LabUL/datastore/UL-ESX-SAS-02,resourcePool=/LabUL/host/Cluster-V6.5/Resources,network=/LabUL/network/LAB-10.31.103,useVault=false,vaultSecretPath=vsphere-labul" \
---token=env:GITHUB_TOKEN \
+--token=env://GITHUB_TOKEN \
 --repository "stuttgart-things/blueprints" \
 --branch-name test \
 --commit-message "Add vSphere VM configuration for demo-infra1 in LabUL" \
@@ -50,7 +53,7 @@ export --path=./demo-infra1
 dagger call -m configuration vsphere-vm \
 --src ./ \
 --config-parameters "name=demo-infra1,count=4,ram=8192,template=sthings-u24,disk=64,cpu=8,firmware=bios,vm_folder=stuttgart-things/testing,datacenter=/LabUL,datastore=/LabUL/datastore/UL-ESX-SAS-02,resourcePool=/LabUL/host/Cluster-V6.5/Resources,network=/LabUL/network/LAB-10.31.103,useVault=false,vaultSecretPath=vsphere-labul" \
---token=env:GITHUB_TOKEN \
+--token=env://GITHUB_TOKEN \
 --repository "stuttgart-things/blueprints" \
 --create-branch=false \
 --commit-config=false \
@@ -145,11 +148,11 @@ export --path /tmp/demo3 \
 ## RENDER README
 
 ```bash
-dagger call -m configuration render-vm-readme \
+dagger call -m configuration render-metadata \
 --src ./tests/configuration \
 --template-path README.md.tmpl \
 --data-files vm-ansible.yaml,other-vars.yaml \
---config-parameters="vm=demo3,profile=baseos" \
+--config-parameters "vm=demo3,profile=baseos" \
 export --path /tmp/demo3 \
 -vv --progress plain
 ```

@@ -7,6 +7,12 @@ import (
 	"strings"
 )
 
+// VsphereVm renders the Terraform configuration of a VM. On request it also
+// commits the result to a branch and opens a pull request.
+//
+// Never cached across calls, because a cached call would not commit anything.
+//
+// +cache="session"
 func (m *Configuration) VsphereVm(
 	ctx context.Context,
 	src *dagger.Directory,
@@ -42,13 +48,7 @@ func (m *Configuration) VsphereVm(
 	// +optional
 	// +default="https://raw.githubusercontent.com/stuttgart-things/ansible/refs/heads/main/templates/requirements-data.yaml"
 	ansibleRequirementsData string,
-	// Any value that changes between runs. Forces a fresh fetch of the remote
-	// ansible requirements instead of a cached render.
-	//
-	// It matters more here than in a throwaway execution: the rendered file is
-	// COMMITTED to the generated branch, so a stale render does not just affect
-	// one run -- it lands in the repository and every consumer of that branch
-	// inherits it.
+	// No longer needed, every call renders again. Kept for existing callers
 	// +optional
 	// +default=""
 	ansibleRequirementsCacheBuster string,
@@ -180,13 +180,14 @@ func (m *Configuration) VsphereVm(
 
 	// CREATE BRANCH FOR RENDERED TEMPLATES
 	if createBranch {
-		_, err := dag.Git().CreateGithubBranch(
+		_, err := dag.Git().CreateGitHubBranch(
 			ctx,
 			repository,
 			branchName,
 			token,
-			dagger.GitCreateGithubBranchOpts{
+			dagger.GitCreateGitHubBranchOpts{
 				BaseBranch: baseBranch,
+				IfExists:   "reset",
 			},
 		)
 		if err != nil {
@@ -216,7 +217,7 @@ func (m *Configuration) VsphereVm(
 	destinationPath := strings.TrimSuffix(destinationBasePath, "/") + "/" + destinationFolder
 	// 3. Use the fixed path
 	if commitConfig {
-		_, err := dag.Git().AddFolderToGithubBranch(
+		_, err := dag.Git().AddFolderToGitHubBranch(
 			ctx,
 			repository,
 			branchName,
@@ -224,7 +225,7 @@ func (m *Configuration) VsphereVm(
 			token,
 			renderedTemplates,
 			destinationPath,
-			dagger.GitAddFolderToGithubBranchOpts{
+			dagger.GitAddFolderToGitHubBranchOpts{
 				AuthorName:  authorName,
 				AuthorEmail: authorEmail,
 			},
@@ -236,7 +237,7 @@ func (m *Configuration) VsphereVm(
 
 	// CREATE PR FOR BRANCH WITH RENDERED TEMPLATES
 	if createPullRequest {
-		if _, err := dag.Git().CreateGithubPullRequest(
+		if _, err := dag.Git().CreateGitHubPullRequest(
 			ctx,
 			repository,
 			branchName,

@@ -1,5 +1,8 @@
 # FLUX
 
+> Needs Dagger CLI and engine **1.0 or later**. With 0.21, use a tag up to
+> `v3.12.5`, see [Dagger version](../README.md#dagger-version).
+
 Bootstrap, render, apply, verify, and destroy workflows for Flux CD on
 Kubernetes. Extracted from `kubernetes-deployment` (#143). The redundant
 `flux-` prefix on every function was dropped in favour of the dominant
@@ -14,11 +17,11 @@ dagger call -m flux bootstrap \
   --commit-to-git=true \
   --repository stuttgart-things/stuttgart-things \
   --destination-path "clusters/labul/vsphere/vre2" \
-  --git-username env:GITHUB_USER \
-  --git-password env:GITHUB_TOKEN \
-  --git-token env:GITHUB_TOKEN \
-  --sops-age-key env:SOPS_AGE_KEY \
-  --age-public-key env:AGE_PUB \
+  --git-username env://GITHUB_USER \
+  --git-password env://GITHUB_TOKEN \
+  --git-token env://GITHUB_TOKEN \
+  --sops-age-key env://SOPS_AGE_KEY \
+  --age-public-key env://AGE_PUB \
   --render-secrets=true \
   --apply-secrets=true \
   --apply-config=true \
@@ -36,13 +39,13 @@ dagger call -m flux bootstrap \
   --repository "my-org/fleet" \
   --destination-path "clusters/staging/" \
   --render-secrets \
-  --git-username env:GIT_USERNAME \
-  --git-password env:GIT_PASSWORD \
-  --sops-age-key env:SOPS_AGE_KEY \
+  --git-username env://GIT_USERNAME \
+  --git-password env://GIT_PASSWORD \
+  --sops-age-key env://SOPS_AGE_KEY \
   --encrypt-secrets \
-  --age-public-key env:AGE_PUBLIC_KEY \
+  --age-public-key env://AGE_PUBLIC_KEY \
   --commit-to-git \
-  --git-token env:GITHUB_TOKEN \
+  --git-token env://GITHUB_TOKEN \
   --deploy-operator=false \
   --wait-for-reconciliation=false \
   --progress plain
@@ -68,11 +71,11 @@ dagger call -m flux bootstrap \
   --commit-to-git=false \
   --repository stuttgart-things/stuttgart-things \
   --destination-path "clusters/labul/vsphere/vre2" \
-  --git-username env:GITHUB_USER \
-  --git-password env:GITHUB_TOKEN \
-  --git-token env:GITHUB_TOKEN \
-  --sops-age-key env:SOPS_AGE_KEY \
-  --age-public-key env:AGE_PUB \
+  --git-username env://GITHUB_USER \
+  --git-password env://GITHUB_TOKEN \
+  --git-token env://GITHUB_TOKEN \
+  --sops-age-key env://SOPS_AGE_KEY \
+  --age-public-key env://AGE_PUB \
   --render-secrets=true \
   --apply-secrets=true \
   --apply-config=false \
@@ -132,7 +135,7 @@ dagger call -m flux commit-config \
   --config-content "$(cat config.yaml)" \
   --repository my-org/fleet \
   --destination-path clusters/staging/ \
-  --git-token env:GITHUB_TOKEN \
+  --git-token env://GITHUB_TOKEN \
   --progress plain
 ```
 
@@ -154,7 +157,7 @@ A `ClusterApps` file per cluster enables apps and sets values. Examples:
 ```bash
 dagger call -m flux render-cluster-apps \
   --cluster-apps examples/apps/cicd-test4.yaml \
-  --master-age-key env:SOPS_AGE_KEY \
+  --master-age-key env://SOPS_AGE_KEY \
   --existing-secrets <repo>/secrets/clusters/labda/vsphere/cicd-test4 \
   export --path out
 ```
@@ -174,7 +177,7 @@ dagger call -m flux render-cluster-apps \
 - The run fails early on an unknown app, a missing required var, a var the
   profile does not declare, or a secret key the profile does not declare.
 - The cluster key goes into the Secret named by `spec.secrets.decryptionSecret`:
-  `dagger call -m secrets cluster-age-key --existing out/cluster-secrets --master-age-key env:SOPS_AGE_KEY plaintext`.
+  `dagger call -m secrets cluster-age-key --existing out/cluster-secrets --master-age-key env://SOPS_AGE_KEY plaintext`.
 
 ### Catalog from an OCI artifact, bundles in layers
 

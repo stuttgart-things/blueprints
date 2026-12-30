@@ -33,18 +33,8 @@ func (m *KubernetesMicroservice) AnalyzeHelmfile(
 	}
 
 	// Step 2: Use AI to analyze the helmfile and determine what to query
-	analyzeEnv := dag.Env().
-		WithStringInput("helmfile_content", helmfileContent, "the helmfile to analyze").
-		WithStringOutput("analysis_scope", "description of what cluster resources need to be queried")
-
-	analyzeWork := dag.LLM().
-		WithModel(model).
-		WithEnv(analyzeEnv).
-		WithPrompt(`
-			You are a Kubernetes and Helm expert. Analyze this helmfile and determine what cluster resources should be queried to validate it.
-
-			Helmfile content:
-			$helmfile_content
+	analysisScope, err := ask(ctx, model, `
+			You are a Kubernetes and Helm expert. Analyze the helmfile in the message and determine what cluster resources should be queried to validate it.
 
 			Look for:
 			1. Storage-related configurations (persistence.enabled, storageClass references)
@@ -57,10 +47,8 @@ func (m *KubernetesMicroservice) AnalyzeHelmfile(
 			Generate a natural language scope description for the cluster query. For example:
 			"Check available storage classes, cluster issuers for cert-manager, and ingress classes. Also verify if the namespace has any existing ingress resources."
 
-			Return your scope in the 'analysis_scope' output.
-		`)
-
-	analysisScope, err := analyzeWork.Env().Output("analysis_scope").AsString(ctx)
+			Reply with the scope description only.
+		`, helmfileContent)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get analysis scope: %w", err)
 	}

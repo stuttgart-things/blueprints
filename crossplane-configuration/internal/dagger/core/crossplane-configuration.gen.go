@@ -11,6 +11,10 @@ import (
 
 type CrossplaneConfiguration struct { // crossplane-configuration (../../../../:0:0)
 	query *querybuilder.Selection
+	// refetchID is set when this object is built through a field marked
+	// @reevaluate: it fetches its ID on every use, so each use evaluates that
+	// field again.
+	refetchID bool
 
 	id *ID
 }
@@ -18,7 +22,16 @@ type CrossplaneConfiguration struct { // crossplane-configuration (../../../../:
 func (r *CrossplaneConfiguration) WithGraphQLQuery(q *querybuilder.Selection) *CrossplaneConfiguration {
 	return &CrossplaneConfiguration{
 		query: q,
+		// The query's origin is unknown: it may go through a field that
+		// must be reevaluated.
+		refetchID: true,
 	}
+}
+
+// withLoadedID is the CrossplaneConfiguration that q, a query of the node whose
+// ID is id, selects, knowing that ID (Loaded).
+func (r *CrossplaneConfiguration) withLoadedID(q *querybuilder.Selection, id ID) *CrossplaneConfiguration {
+	return &CrossplaneConfiguration{query: q, id: &id}
 }
 
 // CrossplaneConfigurationAddClusterOpts contains options for CrossplaneConfiguration.AddCluster
@@ -104,7 +117,8 @@ func (r *CrossplaneConfiguration) AddCluster(clusterName string, kubeconfigClust
 	q = q.Arg("kubeconfigCluster", kubeconfigCluster)
 
 	return &File{
-		query: q,
+		query:     q,
+		refetchID: r.refetchID,
 	}
 }
 
@@ -136,7 +150,8 @@ func (r *CrossplaneConfiguration) Create(name string, opts ...CrossplaneConfigur
 	q = q.Arg("name", name)
 
 	return &Directory{
-		query: q,
+		query:     q,
+		refetchID: r.refetchID,
 	}
 }
 
@@ -150,7 +165,13 @@ func (r *CrossplaneConfiguration) ID(ctx context.Context) (ID, error) {
 	var response ID
 
 	q = q.Bind(&response)
-	return response, q.Execute(ctx)
+	if r.refetchID {
+		return response, q.Execute(ctx)
+	}
+	return memoizedID(ctx, r.query, func() (ID, error) {
+		err := q.Execute(ctx)
+		return response, err
+	})
 }
 
 // XXX_GraphQLType is an internal function. It returns the native GraphQL type name
@@ -202,7 +223,8 @@ func (r *CrossplaneConfiguration) RenderKubeconfigSecret(kubeconfigFile *Secret,
 	q = q.Arg("secretKey", secretKey)
 
 	return &File{
-		query: q,
+		query:     q,
+		refetchID: r.refetchID,
 	}
 }
 
@@ -210,6 +232,7 @@ func (r *Query) CrossplaneConfiguration() *CrossplaneConfiguration { // crosspla
 	q := r.query.Select("crossplaneConfiguration")
 
 	return &CrossplaneConfiguration{
-		query: q,
+		query:     q,
+		refetchID: r.refetchID,
 	}
 }

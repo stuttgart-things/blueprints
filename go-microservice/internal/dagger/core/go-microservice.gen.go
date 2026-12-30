@@ -11,6 +11,10 @@ import (
 
 type GoMicroservice struct { // go-microservice (../../../../:0:0)
 	query *querybuilder.Selection
+	// refetchID is set when this object is built through a field marked
+	// @reevaluate: it fetches its ID on every use, so each use evaluates that
+	// field again.
+	refetchID bool
 
 	id *ID
 }
@@ -18,7 +22,16 @@ type GoMicroservice struct { // go-microservice (../../../../:0:0)
 func (r *GoMicroservice) WithGraphQLQuery(q *querybuilder.Selection) *GoMicroservice {
 	return &GoMicroservice{
 		query: q,
+		// The query's origin is unknown: it may go through a field that
+		// must be reevaluated.
+		refetchID: true,
 	}
+}
+
+// withLoadedID is the GoMicroservice that q, a query of the node whose
+// ID is id, selects, knowing that ID (Loaded).
+func (r *GoMicroservice) withLoadedID(q *querybuilder.Selection, id ID) *GoMicroservice {
+	return &GoMicroservice{query: q, id: &id}
 }
 
 // A unique identifier for this GoMicroservice.
@@ -31,7 +44,13 @@ func (r *GoMicroservice) ID(ctx context.Context) (ID, error) {
 	var response ID
 
 	q = q.Bind(&response)
-	return response, q.Execute(ctx)
+	if r.refetchID {
+		return response, q.Execute(ctx)
+	}
+	return memoizedID(ctx, r.query, func() (ID, error) {
+		err := q.Execute(ctx)
+		return response, err
+	})
 }
 
 // XXX_GraphQLType is an internal function. It returns the native GraphQL type name
@@ -200,7 +219,8 @@ func (r *GoMicroservice) RunBuildStage(src *Directory, opts ...GoMicroserviceRun
 	q = q.Arg("src", src)
 
 	return &Directory{
-		query: q,
+		query:     q,
+		refetchID: r.refetchID,
 	}
 }
 
@@ -294,7 +314,8 @@ func (r *GoMicroservice) RunStaticStage(src *Directory, opts ...GoMicroserviceRu
 	q = q.Arg("src", src)
 
 	return &File{
-		query: q,
+		query:     q,
+		refetchID: r.refetchID,
 	}
 }
 
@@ -302,6 +323,7 @@ func (r *Query) GoMicroservice() *GoMicroservice { // go-microservice (../../../
 	q := r.query.Select("goMicroservice")
 
 	return &GoMicroservice{
-		query: q,
+		query:     q,
+		refetchID: r.refetchID,
 	}
 }

@@ -11,6 +11,10 @@ import (
 
 type Hugo struct { // hugo (https://github.com/stuttgart-things/dagger/tree/e81ca2f1bd654c9d65d61b32f52a758d7fc872f1/hugo/main.go#L20)
 	query *querybuilder.Selection
+	// refetchID is set when this object is built through a field marked
+	// @reevaluate: it fetches its ID on every use, so each use evaluates that
+	// field again.
+	refetchID bool
 
 	id *ID
 }
@@ -18,7 +22,16 @@ type Hugo struct { // hugo (https://github.com/stuttgart-things/dagger/tree/e81c
 func (r *Hugo) WithGraphQLQuery(q *querybuilder.Selection) *Hugo {
 	return &Hugo{
 		query: q,
+		// The query's origin is unknown: it may go through a field that
+		// must be reevaluated.
+		refetchID: true,
 	}
+}
+
+// withLoadedID is the Hugo that q, a query of the node whose
+// ID is id, selects, knowing that ID (Loaded).
+func (r *Hugo) withLoadedID(q *querybuilder.Selection, id ID) *Hugo {
+	return &Hugo{query: q, id: &id}
 }
 
 // HugoBuildAndExportOpts contains options for Hugo.BuildAndExport
@@ -47,7 +60,8 @@ func (r *Hugo) BuildAndExport(name string, config *File, content *Directory, opt
 	q = q.Arg("content", content)
 
 	return &Directory{
-		query: q,
+		query:     q,
+		refetchID: r.refetchID,
 	}
 }
 
@@ -100,7 +114,8 @@ func (r *Hugo) BuildSyncExport(name string, config *File, content *Directory, en
 	q = q.Arg("bucketName", bucketName)
 
 	return &Directory{
-		query: q,
+		query:     q,
+		refetchID: r.refetchID,
 	}
 }
 
@@ -128,7 +143,8 @@ func (r *Hugo) ExportStaticContent(siteDir *Directory, opts ...HugoExportStaticC
 	q = q.Arg("siteDir", siteDir)
 
 	return &Directory{
-		query: q,
+		query:     q,
+		refetchID: r.refetchID,
 	}
 }
 
@@ -142,7 +158,13 @@ func (r *Hugo) ID(ctx context.Context) (ID, error) {
 	var response ID
 
 	q = q.Bind(&response)
-	return response, q.Execute(ctx)
+	if r.refetchID {
+		return response, q.Execute(ctx)
+	}
+	return memoizedID(ctx, r.query, func() (ID, error) {
+		err := q.Execute(ctx)
+		return response, err
+	})
 }
 
 // XXX_GraphQLType is an internal function. It returns the native GraphQL type name
@@ -207,7 +229,8 @@ func (r *Hugo) InitSite(name string, config *File, content *Directory, opts ...H
 	q = q.Arg("content", content)
 
 	return &Directory{
-		query: q,
+		query:     q,
+		refetchID: r.refetchID,
 	}
 }
 
@@ -221,7 +244,8 @@ func (r *Hugo) MergeMarkdowns(src *Directory, presentationFile *File) *File { //
 	q = q.Arg("presentationFile", presentationFile)
 
 	return &File{
-		query: q,
+		query:     q,
+		refetchID: r.refetchID,
 	}
 }
 
@@ -280,7 +304,8 @@ func (r *Hugo) Serve(config *File, content *Directory, opts ...HugoServeOpts) *S
 	q = q.Arg("content", content)
 
 	return &Service{
-		query: q,
+		query:     q,
+		refetchID: r.refetchID,
 	}
 }
 
@@ -318,7 +343,8 @@ func (r *Hugo) SyncMinioBucket(endpoint string, accessKey *Secret, secretKey *Se
 	q = q.Arg("bucketName", bucketName)
 
 	return &Directory{
-		query: q,
+		query:     q,
+		refetchID: r.refetchID,
 	}
 }
 
@@ -326,7 +352,8 @@ func (r *Hugo) SyncMinioBucket(endpoint string, accessKey *Secret, secretKey *Se
 // This is a local type conversion — no GraphQL call.
 func (r *Hugo) AsNode() Node {
 	return &NodeClient{
-		query: r.query,
+		query:     r.query,
+		refetchID: r.refetchID,
 	}
 }
 
@@ -359,6 +386,7 @@ func (r *Query) Hugo(opts ...HugoOpts) *Hugo { // hugo (https://github.com/stutt
 	}
 
 	return &Hugo{
-		query: q,
+		query:     q,
+		refetchID: r.refetchID,
 	}
 }

@@ -11,6 +11,10 @@ import (
 
 type Presentations struct { // presentations (../../../../:0:0)
 	query *querybuilder.Selection
+	// refetchID is set when this object is built through a field marked
+	// @reevaluate: it fetches its ID on every use, so each use evaluates that
+	// field again.
+	refetchID bool
 
 	id *ID
 }
@@ -18,7 +22,16 @@ type Presentations struct { // presentations (../../../../:0:0)
 func (r *Presentations) WithGraphQLQuery(q *querybuilder.Selection) *Presentations {
 	return &Presentations{
 		query: q,
+		// The query's origin is unknown: it may go through a field that
+		// must be reevaluated.
+		refetchID: true,
 	}
+}
+
+// withLoadedID is the Presentations that q, a query of the node whose
+// ID is id, selects, knowing that ID (Loaded).
+func (r *Presentations) withLoadedID(q *querybuilder.Selection, id ID) *Presentations {
+	return &Presentations{query: q, id: &id}
 }
 
 // PresentationsAddContentOpts contains options for Presentations.AddContent
@@ -39,7 +52,8 @@ func (r *Presentations) AddContent(src *Directory, opts ...PresentationsAddConte
 	q = q.Arg("src", src)
 
 	return &Directory{
-		query: q,
+		query:     q,
+		refetchID: r.refetchID,
 	}
 }
 
@@ -53,7 +67,13 @@ func (r *Presentations) ID(ctx context.Context) (ID, error) {
 	var response ID
 
 	q = q.Bind(&response)
-	return response, q.Execute(ctx)
+	if r.refetchID {
+		return response, q.Execute(ctx)
+	}
+	return memoizedID(ctx, r.query, func() (ID, error) {
+		err := q.Execute(ctx)
+		return response, err
+	})
 }
 
 // XXX_GraphQLType is an internal function. It returns the native GraphQL type name
@@ -120,7 +140,8 @@ func (r *Presentations) Init(name string, opts ...PresentationsInitOpts) *Direct
 	q = q.Arg("name", name)
 
 	return &Directory{
-		query: q,
+		query:     q,
+		refetchID: r.refetchID,
 	}
 }
 
@@ -168,7 +189,8 @@ func (r *Presentations) Serve(content *Directory, opts ...PresentationsServeOpts
 	q = q.Arg("content", content)
 
 	return &Service{
-		query: q,
+		query:     q,
+		refetchID: r.refetchID,
 	}
 }
 
@@ -176,6 +198,7 @@ func (r *Query) Presentations() *Presentations { // presentations (../../../../:
 	q := r.query.Select("presentations")
 
 	return &Presentations{
-		query: q,
+		query:     q,
+		refetchID: r.refetchID,
 	}
 }

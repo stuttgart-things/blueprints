@@ -11,6 +11,10 @@ import (
 
 type Configuration struct { // configuration (../../../../configuration/main.go:10:6)
 	query *querybuilder.Selection
+	// refetchID is set when this object is built through a field marked
+	// @reevaluate: it fetches its ID on every use, so each use evaluates that
+	// field again.
+	refetchID bool
 
 	analyzeConfigString *string
 	getVmSize           *string
@@ -20,7 +24,16 @@ type Configuration struct { // configuration (../../../../configuration/main.go:
 func (r *Configuration) WithGraphQLQuery(q *querybuilder.Selection) *Configuration {
 	return &Configuration{
 		query: q,
+		// The query's origin is unknown: it may go through a field that
+		// must be reevaluated.
+		refetchID: true,
 	}
+}
+
+// withLoadedID is the Configuration that q, a query of the node whose
+// ID is id, selects, knowing that ID (Loaded).
+func (r *Configuration) withLoadedID(q *querybuilder.Selection, id ID) *Configuration {
+	return &Configuration{query: q, id: &id}
 }
 
 // AnalyzeConfigString parses a key=value configuration string and validates mandatory keys
@@ -88,7 +101,8 @@ func (r *Configuration) CreateAnsibleRequirementFiles(opts ...ConfigurationCreat
 	}
 
 	return &Directory{
-		query: q,
+		query:     q,
+		refetchID: r.refetchID,
 	}
 }
 
@@ -123,7 +137,13 @@ func (r *Configuration) ID(ctx context.Context) (ID, error) {
 	var response ID
 
 	q = q.Bind(&response)
-	return response, q.Execute(ctx)
+	if r.refetchID {
+		return response, q.Execute(ctx)
+	}
+	return memoizedID(ctx, r.query, func() (ID, error) {
+		err := q.Execute(ctx)
+		return response, err
+	})
 }
 
 // XXX_GraphQLType is an internal function. It returns the native GraphQL type name
@@ -168,7 +188,7 @@ type ConfigurationRenderFluxKustomizationOpts struct {
 	//
 	// OCI source path (e.g., oci://ghcr.io/stuttgart-things/kcl-flux-instance)
 	//
-	OciSource string // configuration (../../../../configuration/flux.go:21:2)
+	OCISource string // configuration (../../../../configuration/flux.go:21:2)
 	//
 	// KCL parameters as comma-separated key=value pairs
 	//
@@ -242,8 +262,8 @@ func (r *Configuration) RenderFluxKustomization(opts ...ConfigurationRenderFluxK
 			q = q.Arg("src", opts[i].Src)
 		}
 		// `ociSource` optional argument
-		if !querybuilder.IsZeroValue(opts[i].OciSource) {
-			q = q.Arg("ociSource", opts[i].OciSource)
+		if !querybuilder.IsZeroValue(opts[i].OCISource) {
+			q = q.Arg("ociSource", opts[i].OCISource)
 		}
 		// `configParameters` optional argument
 		if !querybuilder.IsZeroValue(opts[i].ConfigParameters) {
@@ -304,7 +324,8 @@ func (r *Configuration) RenderFluxKustomization(opts ...ConfigurationRenderFluxK
 	}
 
 	return &Directory{
-		query: q,
+		query:     q,
+		refetchID: r.refetchID,
 	}
 }
 
@@ -371,7 +392,8 @@ func (r *Configuration) RenderMetadata(opts ...ConfigurationRenderMetadataOpts) 
 	}
 
 	return &Directory{
-		query: q,
+		query:     q,
+		refetchID: r.refetchID,
 	}
 }
 
@@ -554,7 +576,8 @@ func (r *Configuration) VsphereVM(src *Directory, opts ...ConfigurationVsphereVM
 	q = q.Arg("src", src)
 
 	return &Directory{
-		query: q,
+		query:     q,
+		refetchID: r.refetchID,
 	}
 }
 
@@ -562,7 +585,8 @@ func (r *Configuration) VsphereVM(src *Directory, opts ...ConfigurationVsphereVM
 // This is a local type conversion — no GraphQL call.
 func (r *Configuration) AsNode() Node {
 	return &NodeClient{
-		query: r.query,
+		query:     r.query,
+		refetchID: r.refetchID,
 	}
 }
 
@@ -576,6 +600,7 @@ func (r *Query) Configuration() *Configuration { // configuration (../../../../c
 	q := r.query.Select("configuration")
 
 	return &Configuration{
-		query: q,
+		query:     q,
+		refetchID: r.refetchID,
 	}
 }

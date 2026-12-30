@@ -72,7 +72,7 @@ func (m *Configuration) RenderFluxKustomization(
 	renderedFile := dag.Kcl().Run(
 		dagger.KclRunOpts{
 			Source:     src,
-			OciSource:  ociSource,
+			OCISource:  ociSource,
 			Parameters: configParameters,
 			Entrypoint: entrypoint,
 		})

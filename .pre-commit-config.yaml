@@ -34,16 +34,7 @@ repos:
         language: python
         # for backward compatibility
         files: .*  # all files
-        args: ["--exclude-files", "vm/dagger.json|tests/vm/terraform.tfvars.enc.json|repository-linting/dagger.json",
-               "--exclude-files", "vmtemplate/dagger.json",
-               "--exclude-files", "configuration/dagger.json",
-               "--exclude-files", "go-microservice/dagger.json",
-               "--exclude-files", "presentations/dagger.json",
-               "--exclude-files", "kubernetes-deployment/dagger.json",
-               "--exclude-files", "kubernetes-microservice/dagger.json",
-               "--exclude-files", "flux/dagger.json",
-               "--exclude-files", "helm/dagger.json",
-               "--exclude-files", "secrets/dagger.json",
-               "--exclude-files", "argocd/dagger.json",
+        args: ["--exclude-files", "tests/vm/terraform.tfvars.enc.json",
+               "--exclude-files", "^dagger\\.(toml|lock)$",
                "--exclude-files", "argocd/dagger.gen.go"
                ]

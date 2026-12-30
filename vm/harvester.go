@@ -344,7 +344,7 @@ func (m *Vm) RenderHarvesterVm(
 	// FormatOutput is left unset on purpose: the module defaults it to true,
 	// and dagger treats a false bool in an opts struct as unset anyway.
 	return dag.Kcl().Run(dagger.KclRunOpts{
-		OciSource:      ociSource,
+		OCISource:      ociSource,
 		ParametersFile: paramsFile,
 		Parameters:     kclParameters,
 	}), nil

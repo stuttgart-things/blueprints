@@ -14,8 +14,8 @@ type RepositoryLintingAnalyzeReportOpts = core.RepositoryLintingAnalyzeReportOpt
 // RepositoryLintingAnalyzeReportAndCreateIssueOpts contains options for RepositoryLinting.AnalyzeReportAndCreateIssue
 type RepositoryLintingAnalyzeReportAndCreateIssueOpts = core.RepositoryLintingAnalyzeReportAndCreateIssueOpts
 
-// RepositoryLintingCreateGithubIssueOpts contains options for RepositoryLinting.CreateGithubIssue
-type RepositoryLintingCreateGithubIssueOpts = core.RepositoryLintingCreateGithubIssueOpts
+// RepositoryLintingCreateGitHubIssueOpts contains options for RepositoryLinting.CreateGitHubIssue
+type RepositoryLintingCreateGitHubIssueOpts = core.RepositoryLintingCreateGitHubIssueOpts
 
 // RepositoryLintingCreateIssueOpts contains options for RepositoryLinting.CreateIssue
 type RepositoryLintingCreateIssueOpts = core.RepositoryLintingCreateIssueOpts

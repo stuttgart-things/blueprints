@@ -1,5 +1,8 @@
 # SECRETS
 
+> Needs Dagger CLI and engine **1.0 or later**. With 0.21, use a tag up to
+> `v3.12.5`, see [Dagger version](../README.md#dagger-version).
+
 Canonical home for SOPS encryption/decryption, AGE key validation,
 SOPS-driven template rendering, and Kubernetes Secret manifest generation.
 Other blueprints modules depend on this one rather than implementing

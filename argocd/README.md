@@ -1,5 +1,8 @@
 # ARGOCD
 
+> Needs Dagger CLI and engine **1.0 or later**. With 0.21, use a tag up to
+> `v3.12.5`, see [Dagger version](../README.md#dagger-version).
+
 Bootstrap, render, apply, and commit workflows for Argo CD on Kubernetes.
 KCL-based cluster registration (clusterbook) lives here; SOPS / AGE
 helpers live in the [`secrets`](../secrets/README.md) module.

@@ -99,15 +99,3 @@ dagger call -m configuration render-metadata \
   export --path /tmp/execution-output \
   -vv --progress plain
 ```
-
-### Render VM README
-
-```bash
-dagger call -m configuration render-vm-readme \
-  --src ./tests/configuration \
-  --template-path README.md.tmpl \
-  --data-files vm-ansible.yaml,other-vars.yaml \
-  --config-parameters="vm=demo3,profile=baseos" \
-  export --path /tmp/demo3 \
-  -vv --progress plain
-```

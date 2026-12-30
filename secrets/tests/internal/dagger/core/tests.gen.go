@@ -13,12 +13,17 @@ func (r *Query) Tests() *Tests { // tests (../../../../../:0:0)
 	q := r.query.Select("tests")
 
 	return &Tests{
-		query: q,
+		query:     q,
+		refetchID: r.refetchID,
 	}
 }
 
 type Tests struct { // tests (../../../../../:0:0)
 	query *querybuilder.Selection
+	// refetchID is set when this object is built through a field marked
+	// @reevaluate: it fetches its ID on every use, so each use evaluates that
+	// field again.
+	refetchID bool
 
 	all *string
 	id  *ID
@@ -27,7 +32,16 @@ type Tests struct { // tests (../../../../../:0:0)
 func (r *Tests) WithGraphQLQuery(q *querybuilder.Selection) *Tests {
 	return &Tests{
 		query: q,
+		// The query's origin is unknown: it may go through a field that
+		// must be reevaluated.
+		refetchID: true,
 	}
+}
+
+// withLoadedID is the Tests that q, a query of the node whose
+// ID is id, selects, knowing that ID (Loaded).
+func (r *Tests) withLoadedID(q *querybuilder.Selection, id ID) *Tests {
+	return &Tests{query: q, id: &id}
 }
 
 // All runs every scenario and returns one PASS line per scenario.
@@ -53,7 +67,13 @@ func (r *Tests) ID(ctx context.Context) (ID, error) {
 	var response ID
 
 	q = q.Bind(&response)
-	return response, q.Execute(ctx)
+	if r.refetchID {
+		return response, q.Execute(ctx)
+	}
+	return memoizedID(ctx, r.query, func() (ID, error) {
+		err := q.Execute(ctx)
+		return response, err
+	})
 }
 
 // XXX_GraphQLType is an internal function. It returns the native GraphQL type name
@@ -99,6 +119,7 @@ func (r *Tests) VaultService() *Service {
 	q := r.query.Select("vaultService")
 
 	return &Service{
-		query: q,
+		query:     q,
+		refetchID: r.refetchID,
 	}
 }

@@ -11,6 +11,10 @@ import (
 
 type KubernetesMicroservice struct { // kubernetes-microservice (../../../../:0:0)
 	query *querybuilder.Selection
+	// refetchID is set when this object is built through a field marked
+	// @reevaluate: it fetches its ID on every use, so each use evaluates that
+	// field again.
+	refetchID bool
 
 	bakeImage      *string
 	id             *ID
@@ -22,7 +26,16 @@ type KubernetesMicroservice struct { // kubernetes-microservice (../../../../:0:
 func (r *KubernetesMicroservice) WithGraphQLQuery(q *querybuilder.Selection) *KubernetesMicroservice {
 	return &KubernetesMicroservice{
 		query: q,
+		// The query's origin is unknown: it may go through a field that
+		// must be reevaluated.
+		refetchID: true,
 	}
+}
+
+// withLoadedID is the KubernetesMicroservice that q, a query of the node whose
+// ID is id, selects, knowing that ID (Loaded).
+func (r *KubernetesMicroservice) withLoadedID(q *querybuilder.Selection, id ID) *KubernetesMicroservice {
+	return &KubernetesMicroservice{query: q, id: &id}
 }
 
 // KubernetesMicroserviceAnalyzeHelmfileOpts contains options for KubernetesMicroservice.AnalyzeHelmfile
@@ -63,7 +76,8 @@ func (r *KubernetesMicroservice) AnalyzeHelmfile(src *Directory, kubeConfig *Sec
 	q = q.Arg("kubeConfig", kubeConfig)
 
 	return &File{
-		query: q,
+		query:     q,
+		refetchID: r.refetchID,
 	}
 }
 
@@ -126,7 +140,8 @@ func (r *KubernetesMicroservice) BakeAndScanImage(src *Directory, repositoryName
 	q = q.Arg("registryUrl", registryUrl)
 
 	return &File{
-		query: q,
+		query:     q,
+		refetchID: r.refetchID,
 	}
 }
 
@@ -221,7 +236,8 @@ func (r *KubernetesMicroservice) Config(promptScope string, kubeConfig *Secret, 
 	q = q.Arg("kubeConfig", kubeConfig)
 
 	return &File{
-		query: q,
+		query:     q,
+		refetchID: r.refetchID,
 	}
 }
 
@@ -235,7 +251,13 @@ func (r *KubernetesMicroservice) ID(ctx context.Context) (ID, error) {
 	var response ID
 
 	q = q.Bind(&response)
-	return response, q.Execute(ctx)
+	if r.refetchID {
+		return response, q.Execute(ctx)
+	}
+	return memoizedID(ctx, r.query, func() (ID, error) {
+		err := q.Execute(ctx)
+		return response, err
+	})
 }
 
 // XXX_GraphQLType is an internal function. It returns the native GraphQL type name
@@ -402,7 +424,8 @@ func (r *KubernetesMicroservice) RunStaticStage(src *Directory, opts ...Kubernet
 	q = q.Arg("src", src)
 
 	return &File{
-		query: q,
+		query:     q,
+		refetchID: r.refetchID,
 	}
 }
 
@@ -434,7 +457,8 @@ func (r *KubernetesMicroservice) ScanFilesystem(src *Directory, opts ...Kubernet
 	q = q.Arg("src", src)
 
 	return &File{
-		query: q,
+		query:     q,
+		refetchID: r.refetchID,
 	}
 }
 
@@ -476,7 +500,8 @@ func (r *KubernetesMicroservice) ScanImage(imageRef string, opts ...KubernetesMi
 	q = q.Arg("imageRef", imageRef)
 
 	return &File{
-		query: q,
+		query:     q,
+		refetchID: r.refetchID,
 	}
 }
 
@@ -559,6 +584,7 @@ func (r *Query) KubernetesMicroservice() *KubernetesMicroservice { // kubernetes
 	q := r.query.Select("kubernetesMicroservice")
 
 	return &KubernetesMicroservice{
-		query: q,
+		query:     q,
+		refetchID: r.refetchID,
 	}
 }

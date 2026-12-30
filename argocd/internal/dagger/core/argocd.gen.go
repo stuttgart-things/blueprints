@@ -11,6 +11,10 @@ import (
 
 type Argocd struct { // argocd (../../../../:0:0)
 	query *querybuilder.Selection
+	// refetchID is set when this object is built through a field marked
+	// @reevaluate: it fetches its ID on every use, so each use evaluates that
+	// field again.
+	refetchID bool
 
 	applyConfig               *string
 	commitConfig              *string
@@ -24,7 +28,16 @@ type Argocd struct { // argocd (../../../../:0:0)
 func (r *Argocd) WithGraphQLQuery(q *querybuilder.Selection) *Argocd {
 	return &Argocd{
 		query: q,
+		// The query's origin is unknown: it may go through a field that
+		// must be reevaluated.
+		refetchID: true,
 	}
+}
+
+// withLoadedID is the Argocd that q, a query of the node whose
+// ID is id, selects, knowing that ID (Loaded).
+func (r *Argocd) withLoadedID(q *querybuilder.Selection, id ID) *Argocd {
+	return &Argocd{query: q, id: &id}
 }
 
 // ArgocdApplyConfigOpts contains options for Argocd.ApplyConfig
@@ -71,7 +84,7 @@ type ArgocdBootstrapClusterbookClusterOpts struct {
 	// OCI KCL module source
 	//
 	// Default: "ghcr.io/stuttgart-things/clusterbook-cluster-gen?tag=0.3.0"
-	OciSource string
+	OCISource string
 	// Argo CD-side cluster name
 	ClusterName string
 
@@ -149,17 +162,17 @@ type ArgocdBootstrapClusterbookClusterOpts struct {
 	// Default: "Add Argo CD cluster registration"
 	CommitMessage string
 	// Open a PR from branchName into baseBranch
-	CreatePr bool
+	CreatePR bool
 	// PR base branch
 	//
 	// Default: "main"
 	BaseBranch string
 
-	PrTitle string
+	PRTitle string
 
-	PrBody string
+	PRBody string
 	// Auto-merge the PR after creation
-	MergePr bool
+	MergePR bool
 	// squash | merge | rebase
 	//
 	// Default: "squash"
@@ -191,8 +204,8 @@ func (r *Argocd) BootstrapClusterbookCluster(opts ...ArgocdBootstrapClusterbookC
 			q = q.Arg("valuesFile", opts[i].ValuesFile)
 		}
 		// `ociSource` optional argument
-		if !querybuilder.IsZeroValue(opts[i].OciSource) {
-			q = q.Arg("ociSource", opts[i].OciSource)
+		if !querybuilder.IsZeroValue(opts[i].OCISource) {
+			q = q.Arg("ociSource", opts[i].OCISource)
 		}
 		// `clusterName` optional argument
 		if !querybuilder.IsZeroValue(opts[i].ClusterName) {
@@ -307,24 +320,24 @@ func (r *Argocd) BootstrapClusterbookCluster(opts ...ArgocdBootstrapClusterbookC
 			q = q.Arg("commitMessage", opts[i].CommitMessage)
 		}
 		// `createPr` optional argument
-		if !querybuilder.IsZeroValue(opts[i].CreatePr) {
-			q = q.Arg("createPr", opts[i].CreatePr)
+		if !querybuilder.IsZeroValue(opts[i].CreatePR) {
+			q = q.Arg("createPr", opts[i].CreatePR)
 		}
 		// `baseBranch` optional argument
 		if !querybuilder.IsZeroValue(opts[i].BaseBranch) {
 			q = q.Arg("baseBranch", opts[i].BaseBranch)
 		}
 		// `prTitle` optional argument
-		if !querybuilder.IsZeroValue(opts[i].PrTitle) {
-			q = q.Arg("prTitle", opts[i].PrTitle)
+		if !querybuilder.IsZeroValue(opts[i].PRTitle) {
+			q = q.Arg("prTitle", opts[i].PRTitle)
 		}
 		// `prBody` optional argument
-		if !querybuilder.IsZeroValue(opts[i].PrBody) {
-			q = q.Arg("prBody", opts[i].PrBody)
+		if !querybuilder.IsZeroValue(opts[i].PRBody) {
+			q = q.Arg("prBody", opts[i].PRBody)
 		}
 		// `mergePr` optional argument
-		if !querybuilder.IsZeroValue(opts[i].MergePr) {
-			q = q.Arg("mergePr", opts[i].MergePr)
+		if !querybuilder.IsZeroValue(opts[i].MergePR) {
+			q = q.Arg("mergePr", opts[i].MergePR)
 		}
 		// `mergeMethod` optional argument
 		if !querybuilder.IsZeroValue(opts[i].MergeMethod) {
@@ -337,7 +350,8 @@ func (r *Argocd) BootstrapClusterbookCluster(opts ...ArgocdBootstrapClusterbookC
 	}
 
 	return &File{
-		query: q,
+		query:     q,
+		refetchID: r.refetchID,
 	}
 }
 
@@ -360,17 +374,17 @@ type ArgocdCommitConfigOpts struct {
 	// Default: "Add Argo CD cluster registration"
 	CommitMessage string
 	// Open a pull request from branchName into baseBranch
-	CreatePr bool
+	CreatePR bool
 	// Base branch for the PR
 	//
 	// Default: "main"
 	BaseBranch string
 	// PR title (defaults to commitMessage when empty)
-	PrTitle string
+	PRTitle string
 	// PR body
-	PrBody string
+	PRBody string
 	// Merge the PR after creation
-	MergePr bool
+	MergePR bool
 	// Merge method: "squash", "merge", or "rebase"
 	//
 	// Default: "squash"
@@ -407,24 +421,24 @@ func (r *Argocd) CommitConfig(ctx context.Context, configFile *File, repository 
 			q = q.Arg("commitMessage", opts[i].CommitMessage)
 		}
 		// `createPr` optional argument
-		if !querybuilder.IsZeroValue(opts[i].CreatePr) {
-			q = q.Arg("createPr", opts[i].CreatePr)
+		if !querybuilder.IsZeroValue(opts[i].CreatePR) {
+			q = q.Arg("createPr", opts[i].CreatePR)
 		}
 		// `baseBranch` optional argument
 		if !querybuilder.IsZeroValue(opts[i].BaseBranch) {
 			q = q.Arg("baseBranch", opts[i].BaseBranch)
 		}
 		// `prTitle` optional argument
-		if !querybuilder.IsZeroValue(opts[i].PrTitle) {
-			q = q.Arg("prTitle", opts[i].PrTitle)
+		if !querybuilder.IsZeroValue(opts[i].PRTitle) {
+			q = q.Arg("prTitle", opts[i].PRTitle)
 		}
 		// `prBody` optional argument
-		if !querybuilder.IsZeroValue(opts[i].PrBody) {
-			q = q.Arg("prBody", opts[i].PrBody)
+		if !querybuilder.IsZeroValue(opts[i].PRBody) {
+			q = q.Arg("prBody", opts[i].PRBody)
 		}
 		// `mergePr` optional argument
-		if !querybuilder.IsZeroValue(opts[i].MergePr) {
-			q = q.Arg("mergePr", opts[i].MergePr)
+		if !querybuilder.IsZeroValue(opts[i].MergePR) {
+			q = q.Arg("mergePr", opts[i].MergePR)
 		}
 		// `mergeMethod` optional argument
 		if !querybuilder.IsZeroValue(opts[i].MergeMethod) {
@@ -456,17 +470,17 @@ type ArgocdCommitFilesOpts struct {
 	// Default: "Add Argo CD cluster registration"
 	CommitMessage string
 	// Open a pull request from branchName into baseBranch
-	CreatePr bool
+	CreatePR bool
 	// Base branch for the PR
 	//
 	// Default: "main"
 	BaseBranch string
 	// PR title (defaults to commitMessage when empty)
-	PrTitle string
+	PRTitle string
 	// PR body
-	PrBody string
+	PRBody string
 	// Merge the PR after creation
-	MergePr bool
+	MergePR bool
 	// Merge method: "squash", "merge", or "rebase"
 	//
 	// Default: "squash"
@@ -508,24 +522,24 @@ func (r *Argocd) CommitFiles(ctx context.Context, sourceDir *Directory, reposito
 			q = q.Arg("commitMessage", opts[i].CommitMessage)
 		}
 		// `createPr` optional argument
-		if !querybuilder.IsZeroValue(opts[i].CreatePr) {
-			q = q.Arg("createPr", opts[i].CreatePr)
+		if !querybuilder.IsZeroValue(opts[i].CreatePR) {
+			q = q.Arg("createPr", opts[i].CreatePR)
 		}
 		// `baseBranch` optional argument
 		if !querybuilder.IsZeroValue(opts[i].BaseBranch) {
 			q = q.Arg("baseBranch", opts[i].BaseBranch)
 		}
 		// `prTitle` optional argument
-		if !querybuilder.IsZeroValue(opts[i].PrTitle) {
-			q = q.Arg("prTitle", opts[i].PrTitle)
+		if !querybuilder.IsZeroValue(opts[i].PRTitle) {
+			q = q.Arg("prTitle", opts[i].PRTitle)
 		}
 		// `prBody` optional argument
-		if !querybuilder.IsZeroValue(opts[i].PrBody) {
-			q = q.Arg("prBody", opts[i].PrBody)
+		if !querybuilder.IsZeroValue(opts[i].PRBody) {
+			q = q.Arg("prBody", opts[i].PRBody)
 		}
 		// `mergePr` optional argument
-		if !querybuilder.IsZeroValue(opts[i].MergePr) {
-			q = q.Arg("mergePr", opts[i].MergePr)
+		if !querybuilder.IsZeroValue(opts[i].MergePR) {
+			q = q.Arg("mergePr", opts[i].MergePR)
 		}
 		// `mergeMethod` optional argument
 		if !querybuilder.IsZeroValue(opts[i].MergeMethod) {
@@ -860,7 +874,13 @@ func (r *Argocd) ID(ctx context.Context) (ID, error) {
 	var response ID
 
 	q = q.Bind(&response)
-	return response, q.Execute(ctx)
+	if r.refetchID {
+		return response, q.Execute(ctx)
+	}
+	return memoizedID(ctx, r.query, func() (ID, error) {
+		err := q.Execute(ctx)
+		return response, err
+	})
 }
 
 // XXX_GraphQLType is an internal function. It returns the native GraphQL type name
@@ -911,7 +931,7 @@ type ArgocdRenderClusterbookClusterConfigOpts struct {
 	// OCI KCL module source
 	//
 	// Default: "ghcr.io/stuttgart-things/clusterbook-cluster-gen?tag=0.3.0"
-	OciSource string
+	OCISource string
 	// Argo CD-side cluster name; defaults to name when neither is set via file
 	ClusterName string
 	// Create a DNS record for the cluster (default true when no values file)
@@ -961,8 +981,8 @@ func (r *Argocd) RenderClusterbookClusterConfig(opts ...ArgocdRenderClusterbookC
 			q = q.Arg("valuesFile", opts[i].ValuesFile)
 		}
 		// `ociSource` optional argument
-		if !querybuilder.IsZeroValue(opts[i].OciSource) {
-			q = q.Arg("ociSource", opts[i].OciSource)
+		if !querybuilder.IsZeroValue(opts[i].OCISource) {
+			q = q.Arg("ociSource", opts[i].OCISource)
 		}
 		// `clusterName` optional argument
 		if !querybuilder.IsZeroValue(opts[i].ClusterName) {
@@ -1007,7 +1027,8 @@ func (r *Argocd) RenderClusterbookClusterConfig(opts ...ArgocdRenderClusterbookC
 	}
 
 	return &File{
-		query: q,
+		query:     q,
+		refetchID: r.refetchID,
 	}
 }
 
@@ -1078,7 +1099,8 @@ func (r *Argocd) RenderKubeconfigSecret(sourceFile *File, sopsKey *Secret, name 
 	q = q.Arg("name", name)
 
 	return &File{
-		query: q,
+		query:     q,
+		refetchID: r.refetchID,
 	}
 }
 
@@ -1086,6 +1108,7 @@ func (r *Query) Argocd() *Argocd { // argocd (../../../../:0:0)
 	q := r.query.Select("argocd")
 
 	return &Argocd{
-		query: q,
+		query:     q,
+		refetchID: r.refetchID,
 	}
 }

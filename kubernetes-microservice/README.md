@@ -1,5 +1,8 @@
 # stuttgart-things/blueprints/kubernetes-microservice
 
+> Needs Dagger CLI and engine **1.0 or later**. With 0.21, use a tag up to
+> `v3.12.5`, see [Dagger version](../README.md#dagger-version).
+
 ```bash
 # TALKS TO KUBERNETES
 dagger call -m kubernetes-microservice config \

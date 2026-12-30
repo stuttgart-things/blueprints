@@ -461,10 +461,10 @@ func invoke(ctx context.Context, parentJSON []byte, parentName string, fnName st
 				}
 			}
 			var vaultCacert *dagger.File
-			if inputArgs["vaultCACert"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["vaultCACert"]), &vaultCacert)
+			if inputArgs["vaultCacert"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["vaultCacert"]), &vaultCacert)
 				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg vaultCACert", err))
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg vaultCacert", err))
 				}
 			}
 			var rotate string
@@ -639,7 +639,7 @@ func invoke(ctx context.Context, parentJSON []byte, parentName string, fnName st
 							WithArg("vaultToken", dag.TypeDef().WithObject("Secret").WithOptional(true), dagger.FunctionWithArgOpts{Description: "Vault token", SourceMap: dag.SourceMap("cluster.go", 85, 2)}).
 							WithArg("vaultRoleID", dag.TypeDef().WithObject("Secret").WithOptional(true), dagger.FunctionWithArgOpts{Description: "Vault AppRole role ID (used when no token is given)", SourceMap: dag.SourceMap("cluster.go", 88, 2)}).
 							WithArg("vaultSecretID", dag.TypeDef().WithObject("Secret").WithOptional(true), dagger.FunctionWithArgOpts{Description: "Vault AppRole secret ID", SourceMap: dag.SourceMap("cluster.go", 91, 2)}).
-							WithArg("vaultCACert", dag.TypeDef().WithObject("File").WithOptional(true), dagger.FunctionWithArgOpts{Description: "CA certificate for a Vault with a private PKI", SourceMap: dag.SourceMap("cluster.go", 94, 2)}).
+							WithArg("vaultCacert", dag.TypeDef().WithObject("File").WithOptional(true), dagger.FunctionWithArgOpts{Description: "CA certificate for a Vault with a private PKI", SourceMap: dag.SourceMap("cluster.go", 94, 2)}).
 							WithArg("rotate", dag.TypeDef().WithKind(dagger.TypeDefKindStringKind).WithOptional(true), dagger.FunctionWithArgOpts{Description: "Generated values to regenerate: comma-separated <secret> or <secret>:<key>", SourceMap: dag.SourceMap("cluster.go", 97, 2)}).
 							WithArg("defaultNamespace", dag.TypeDef().WithKind(dagger.TypeDefKindStringKind).WithOptional(true), dagger.FunctionWithArgOpts{Description: "Namespace for secrets that do not set one", SourceMap: dag.SourceMap("cluster.go", 101, 2), DefaultValue: dagger.JSON("\"flux-system\"")})).
 					WithFunction(

@@ -1,5 +1,8 @@
 # stuttgart-things/blueprints/vm
 
+> Needs Dagger CLI and engine **1.0 or later**. With 0.21, use a tag up to
+> `v3.12.5`, see [Dagger version](../README.md#dagger-version).
+
 ## OUTPUTS
 
 After a successful `apply` operation, `BakeLocal` / `BakeLocalByProfile` write the following files into the returned directory:
@@ -891,8 +894,8 @@ execute-ansible \
 <details><summary>GET TSHIRT SIZE</summary>
 
 ```bash
-dagger call -m vm tshirt-size \
---config-file=tests/vm/config/vm-tshirt-sizes.yaml \
+dagger call -m configuration get-vm-size \
+--config-file=tests/configuration/vm-tshirt-sizes.yaml \
 --size=medium \
 -vv --progress plain
 ```

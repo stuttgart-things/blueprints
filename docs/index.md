@@ -14,7 +14,7 @@ These blueprints are designed for platform engineers, SREs, and developers who w
 | [Crossplane Configuration](modules/crossplane-configuration.md) | Generate XRD/Composition/Configuration with variable merging and cluster/secret helpers |
 | [Go Microservice](modules/go-microservice.md) | Lint, test, security scan and build (ldflags/ko) for Go services |
 | [Kubernetes Microservice](modules/kubernetes-microservice.md) | Build/stage/scan images, lint Dockerfiles, static analysis, Helmfile analysis (AI) |
-| [Kubernetes Deployment](modules/kubernetes-deployment.md) | Render Helmfiles, apply manifests and install CRDs |
+| [Kubernetes Deployment](modules/kubernetes-deployment.md) | Deploy KCL configurations, apply manifests and install CRDs |
 | [Repository Linting](modules/repository-linting.md) | Repository checks, aggregate findings, create issues and AI analysis |
 | [VM](modules/vm.md) | Terraform + Ansible workflows with SOPS/Vault, profile-based local/remote execution |
 | [VM Template](modules/vmtemplate.md) | Packer workflows with Vault/Git (build/tests), plus test VM via Terraform |
@@ -23,7 +23,7 @@ These blueprints are designed for platform engineers, SREs, and developers who w
 ## Getting Started
 
 1. Clone this repository
-2. Install [Dagger](https://dagger.io/) and required dependencies
+2. Install [Dagger](https://docs.dagger.io/install) **1.0 or later**, and Docker. With 0.21, use a tag up to `v3.12.5`
 3. Explore each module's documentation for usage instructions and examples
 
 ### Quick Example

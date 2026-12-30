@@ -15,12 +15,17 @@ func (r *Query) Trivy() *Trivy { // trivy (https://github.com/stuttgart-things/d
 	q := r.query.Select("trivy")
 
 	return &Trivy{
-		query: q,
+		query:     q,
+		refetchID: r.refetchID,
 	}
 }
 
 type Trivy struct { // trivy (https://github.com/stuttgart-things/dagger/tree/e81ca2f1bd654c9d65d61b32f52a758d7fc872f1/trivy/main.go#L14)
 	query *querybuilder.Selection
+	// refetchID is set when this object is built through a field marked
+	// @reevaluate: it fetches its ID on every use, so each use evaluates that
+	// field again.
+	refetchID bool
 
 	id *ID
 }
@@ -28,7 +33,16 @@ type Trivy struct { // trivy (https://github.com/stuttgart-things/dagger/tree/e8
 func (r *Trivy) WithGraphQLQuery(q *querybuilder.Selection) *Trivy {
 	return &Trivy{
 		query: q,
+		// The query's origin is unknown: it may go through a field that
+		// must be reevaluated.
+		refetchID: true,
 	}
+}
+
+// withLoadedID is the Trivy that q, a query of the node whose
+// ID is id, selects, knowing that ID (Loaded).
+func (r *Trivy) withLoadedID(q *querybuilder.Selection, id ID) *Trivy {
+	return &Trivy{query: q, id: &id}
 }
 
 // A unique identifier for this Trivy.
@@ -41,7 +55,13 @@ func (r *Trivy) ID(ctx context.Context) (ID, error) {
 	var response ID
 
 	q = q.Bind(&response)
-	return response, q.Execute(ctx)
+	if r.refetchID {
+		return response, q.Execute(ctx)
+	}
+	return memoizedID(ctx, r.query, func() (ID, error) {
+		err := q.Execute(ctx)
+		return response, err
+	})
 }
 
 // XXX_GraphQLType is an internal function. It returns the native GraphQL type name
@@ -143,7 +163,8 @@ func (r *Trivy) Sbom(imageRef string, opts ...TrivySbomOpts) *File { // trivy (h
 	q = q.Arg("imageRef", imageRef)
 
 	return &File{
-		query: q,
+		query:     q,
+		refetchID: r.refetchID,
 	}
 }
 
@@ -199,7 +220,8 @@ func (r *Trivy) ScanFilesystem(src *Directory, opts ...TrivyScanFilesystemOpts) 
 	q = q.Arg("src", src)
 
 	return &File{
-		query: q,
+		query:     q,
+		refetchID: r.refetchID,
 	}
 }
 
@@ -280,7 +302,8 @@ func (r *Trivy) ScanImage(imageRef string, opts ...TrivyScanImageOpts) *File { /
 	q = q.Arg("imageRef", imageRef)
 
 	return &File{
-		query: q,
+		query:     q,
+		refetchID: r.refetchID,
 	}
 }
 
@@ -288,6 +311,7 @@ func (r *Trivy) ScanImage(imageRef string, opts ...TrivyScanImageOpts) *File { /
 // This is a local type conversion — no GraphQL call.
 func (r *Trivy) AsNode() Node {
 	return &NodeClient{
-		query: r.query,
+		query:     r.query,
+		refetchID: r.refetchID,
 	}
 }

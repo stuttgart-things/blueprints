@@ -11,6 +11,10 @@ import (
 
 type Crane struct { // crane (https://github.com/stuttgart-things/dagger/tree/e81ca2f1bd654c9d65d61b32f52a758d7fc872f1/crane/main.go#L17)
 	query *querybuilder.Selection
+	// refetchID is set when this object is built through a field marked
+	// @reevaluate: it fetches its ID on every use, so each use evaluates that
+	// field again.
+	refetchID bool
 
 	copy_      *string
 	digest     *string
@@ -21,7 +25,16 @@ type Crane struct { // crane (https://github.com/stuttgart-things/dagger/tree/e8
 func (r *Crane) WithGraphQLQuery(q *querybuilder.Selection) *Crane {
 	return &Crane{
 		query: q,
+		// The query's origin is unknown: it may go through a field that
+		// must be reevaluated.
+		refetchID: true,
 	}
+}
+
+// withLoadedID is the Crane that q, a query of the node whose
+// ID is id, selects, knowing that ID (Loaded).
+func (r *Crane) withLoadedID(q *querybuilder.Selection, id ID) *Crane {
+	return &Crane{query: q, id: &id}
 }
 
 // CraneCopyOpts contains options for Crane.Copy
@@ -196,7 +209,13 @@ func (r *Crane) ID(ctx context.Context) (ID, error) {
 	var response ID
 
 	q = q.Bind(&response)
-	return response, q.Execute(ctx)
+	if r.refetchID {
+		return response, q.Execute(ctx)
+	}
+	return memoizedID(ctx, r.query, func() (ID, error) {
+		err := q.Execute(ctx)
+		return response, err
+	})
 }
 
 // XXX_GraphQLType is an internal function. It returns the native GraphQL type name
@@ -301,7 +320,8 @@ func (r *Crane) SameDigest(ctx context.Context, refA string, refB string, opts .
 // This is a local type conversion — no GraphQL call.
 func (r *Crane) AsNode() Node {
 	return &NodeClient{
-		query: r.query,
+		query:     r.query,
+		refetchID: r.refetchID,
 	}
 }
 
@@ -328,6 +348,7 @@ func (r *Query) Crane(opts ...CraneOpts) *Crane { // crane (https://github.com/s
 	}
 
 	return &Crane{
-		query: q,
+		query:     q,
+		refetchID: r.refetchID,
 	}
 }

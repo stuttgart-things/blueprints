@@ -11,6 +11,10 @@ import (
 
 type Git struct { // git (https://github.com/stuttgart-things/dagger/tree/e81ca2f1bd654c9d65d61b32f52a758d7fc872f1/git/main.go#L8)
 	query *querybuilder.Selection
+	// refetchID is set when this object is built through a field marked
+	// @reevaluate: it fetches its ID on every use, so each use evaluates that
+	// field again.
+	refetchID bool
 
 	addFileToGitHubBranch    *string
 	addFilesToGitHubBranch   *string
@@ -27,7 +31,16 @@ type Git struct { // git (https://github.com/stuttgart-things/dagger/tree/e81ca2
 func (r *Git) WithGraphQLQuery(q *querybuilder.Selection) *Git {
 	return &Git{
 		query: q,
+		// The query's origin is unknown: it may go through a field that
+		// must be reevaluated.
+		refetchID: true,
 	}
+}
+
+// withLoadedID is the Git that q, a query of the node whose
+// ID is id, selects, knowing that ID (Loaded).
+func (r *Git) withLoadedID(q *querybuilder.Selection, id ID) *Git {
+	return &Git{query: q, id: &id}
 }
 
 // GitAddFileToGitHubBranchOpts contains options for Git.AddFileToGitHubBranch
@@ -204,7 +217,8 @@ func (r *Git) CloneGitHub(repository string, token *Secret, opts ...GitCloneGitH
 	q = q.Arg("token", token)
 
 	return &Directory{
-		query: q,
+		query:     q,
+		refetchID: true,
 	}
 }
 
@@ -386,7 +400,13 @@ func (r *Git) ID(ctx context.Context) (ID, error) {
 	var response ID
 
 	q = q.Bind(&response)
-	return response, q.Execute(ctx)
+	if r.refetchID {
+		return response, q.Execute(ctx)
+	}
+	return memoizedID(ctx, r.query, func() (ID, error) {
+		err := q.Execute(ctx)
+		return response, err
+	})
 }
 
 // XXX_GraphQLType is an internal function. It returns the native GraphQL type name
@@ -505,7 +525,8 @@ func (r *Git) WaitForGitHubWorkflowRun(ctx context.Context, repository string, r
 // This is a local type conversion — no GraphQL call.
 func (r *Git) AsNode() Node {
 	return &NodeClient{
-		query: r.query,
+		query:     r.query,
+		refetchID: r.refetchID,
 	}
 }
 
@@ -518,6 +539,7 @@ func (r *Query) Git() *Git { // git (https://github.com/stuttgart-things/dagger/
 	q := r.query.Select("git")
 
 	return &Git{
-		query: q,
+		query:     q,
+		refetchID: r.refetchID,
 	}
 }

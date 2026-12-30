@@ -11,6 +11,10 @@ import (
 
 type Go struct { // go (https://github.com/stuttgart-things/dagger/tree/e81ca2f1bd654c9d65d61b32f52a758d7fc872f1/go/main.go#L5)
 	query *querybuilder.Selection
+	// refetchID is set when this object is built through a field marked
+	// @reevaluate: it fetches its ID on every use, so each use evaluates that
+	// field again.
+	refetchID bool
 
 	id      *ID
 	koBuild *string
@@ -20,7 +24,16 @@ type Go struct { // go (https://github.com/stuttgart-things/dagger/tree/e81ca2f1
 func (r *Go) WithGraphQLQuery(q *querybuilder.Selection) *Go {
 	return &Go{
 		query: q,
+		// The query's origin is unknown: it may go through a field that
+		// must be reevaluated.
+		refetchID: true,
 	}
+}
+
+// withLoadedID is the Go that q, a query of the node whose
+// ID is id, selects, knowing that ID (Loaded).
+func (r *Go) withLoadedID(q *querybuilder.Selection, id ID) *Go {
+	return &Go{query: q, id: &id}
 }
 
 // GoBuildBinaryOpts contains options for Go.BuildBinary
@@ -111,7 +124,8 @@ func (r *Go) BuildBinary(src *Directory, opts ...GoBuildBinaryOpts) *Directory {
 	q = q.Arg("src", src)
 
 	return &Directory{
-		query: q,
+		query:     q,
+		refetchID: r.refetchID,
 	}
 }
 
@@ -145,7 +159,8 @@ func (r *Go) GetGoLangContainer(opts ...GoGetGoLangContainerOpts) *Container { /
 	}
 
 	return &Container{
-		query: q,
+		query:     q,
+		refetchID: r.refetchID,
 	}
 }
 
@@ -171,7 +186,8 @@ func (r *Go) GetKoContainer(opts ...GoGetKoContainerOpts) *Container { // go (ht
 	}
 
 	return &Container{
-		query: q,
+		query:     q,
+		refetchID: r.refetchID,
 	}
 }
 
@@ -198,7 +214,8 @@ func (r *Go) GetReleaserContainer(opts ...GoGetReleaserContainerOpts) *Container
 	}
 
 	return &Container{
-		query: q,
+		query:     q,
+		refetchID: r.refetchID,
 	}
 }
 
@@ -305,7 +322,8 @@ func (r *Go) Govulncheck(src *Directory, opts ...GoGovulncheckOpts) *File { // g
 	q = q.Arg("src", src)
 
 	return &File{
-		query: q,
+		query:     q,
+		refetchID: r.refetchID,
 	}
 }
 
@@ -319,7 +337,13 @@ func (r *Go) ID(ctx context.Context) (ID, error) {
 	var response ID
 
 	q = q.Bind(&response)
-	return response, q.Execute(ctx)
+	if r.refetchID {
+		return response, q.Execute(ctx)
+	}
+	return memoizedID(ctx, r.query, func() (ID, error) {
+		err := q.Execute(ctx)
+		return response, err
+	})
 }
 
 // XXX_GraphQLType is an internal function. It returns the native GraphQL type name
@@ -483,7 +507,8 @@ func (r *Go) Lint(src *Directory, opts ...GoLintOpts) *Container { // go (https:
 	q = q.Arg("src", src)
 
 	return &Container{
-		query: q,
+		query:     q,
+		refetchID: r.refetchID,
 	}
 }
 
@@ -538,7 +563,8 @@ func (r *Go) Release(src *Directory, token *Secret, opts ...GoReleaseOpts) *File
 	q = q.Arg("token", token)
 
 	return &File{
-		query: q,
+		query:     q,
+		refetchID: r.refetchID,
 	}
 }
 
@@ -575,7 +601,8 @@ func (r *Go) SecurityScan(src *Directory, opts ...GoSecurityScanOpts) *File { //
 	q = q.Arg("src", src)
 
 	return &File{
-		query: q,
+		query:     q,
+		refetchID: r.refetchID,
 	}
 }
 
@@ -622,7 +649,8 @@ func (r *Go) Test(ctx context.Context, src *Directory, opts ...GoTestOpts) (stri
 // This is a local type conversion — no GraphQL call.
 func (r *Go) AsNode() Node {
 	return &NodeClient{
-		query: r.query,
+		query:     r.query,
+		refetchID: r.refetchID,
 	}
 }
 
@@ -632,6 +660,7 @@ func (r *Query) Go() *Go { // go (https://github.com/stuttgart-things/dagger/tre
 	q := r.query.Select("go")
 
 	return &Go{
-		query: q,
+		query:     q,
+		refetchID: r.refetchID,
 	}
 }

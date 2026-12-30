@@ -39,7 +39,7 @@ func (m *KubernetesDeployment) DeployKcl(
 	// Render KCL manifests
 	rendered := dag.Kcl().Run(dagger.KclRunOpts{
 		Source:         source,
-		OciSource:      ociSource,
+		OCISource:      ociSource,
 		Parameters:     parameters,
 		ParametersFile: parametersFile,
 	})

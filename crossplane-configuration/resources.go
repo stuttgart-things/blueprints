@@ -156,7 +156,7 @@ func (m *CrossplaneConfiguration) AddCluster(
 			Run(
 				dagger.KclRunOpts{
 					Source:         nil,
-					OciSource:      module,
+					OCISource:      module,
 					Parameters:     renderParameter,
 					ParametersFile: parametersFile,
 					FormatOutput:   true,

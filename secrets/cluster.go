@@ -91,7 +91,7 @@ func (m *Secrets) GenerateClusterSecrets(
 	vaultSecretID *dagger.Secret,
 	// CA certificate for a Vault with a private PKI
 	// +optional
-	vaultCACert *dagger.File,
+	vaultCacert *dagger.File,
 	// Generated values to regenerate: comma-separated <secret> or <secret>:<key>
 	// +optional
 	rotate string,
@@ -154,7 +154,7 @@ func (m *Secrets) GenerateClusterSecrets(
 	}
 	vaultDocs, err := fetchVault(ctx, tools, clustersecrets.VaultPaths(refs), vaultConn{
 		addr: vaultAddr, service: vaultService, token: vaultToken,
-		roleID: vaultRoleID, secretID: vaultSecretID, caCert: vaultCACert,
+		roleID: vaultRoleID, secretID: vaultSecretID, caCert: vaultCacert,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("generate-cluster-secrets: %w", err)

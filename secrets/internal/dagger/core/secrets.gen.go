@@ -13,12 +13,17 @@ func (r *Query) Secrets() *Secrets { // secrets (../../../../:0:0)
 	q := r.query.Select("secrets")
 
 	return &Secrets{
-		query: q,
+		query:     q,
+		refetchID: r.refetchID,
 	}
 }
 
 type Secrets struct { // secrets (../../../../:0:0)
 	query *querybuilder.Selection
+	// refetchID is set when this object is built through a field marked
+	// @reevaluate: it fetches its ID on every use, so each use evaluates that
+	// field again.
+	refetchID bool
 
 	createKubernetesSecretString *string
 	decrypt                      *string
@@ -31,7 +36,16 @@ type Secrets struct { // secrets (../../../../:0:0)
 func (r *Secrets) WithGraphQLQuery(q *querybuilder.Selection) *Secrets {
 	return &Secrets{
 		query: q,
+		// The query's origin is unknown: it may go through a field that
+		// must be reevaluated.
+		refetchID: true,
 	}
+}
+
+// withLoadedID is the Secrets that q, a query of the node whose
+// ID is id, selects, knowing that ID (Loaded).
+func (r *Secrets) withLoadedID(q *querybuilder.Selection, id ID) *Secrets {
+	return &Secrets{query: q, id: &id}
 }
 
 // ClusterAgeKey returns the cluster's private key from a
@@ -45,7 +59,8 @@ func (r *Secrets) ClusterAgeKey(existing *Directory, masterAgeKey *Secret) *Secr
 	q = q.Arg("masterAgeKey", masterAgeKey)
 
 	return &Secret{
-		query: q,
+		query:     q,
+		refetchID: r.refetchID,
 	}
 }
 
@@ -95,7 +110,8 @@ func (r *Secrets) CreateKubernetesSecret(name string, namespace string, keyValue
 	q = q.Arg("agePublicKey", agePublicKey)
 
 	return &File{
-		query: q,
+		query:     q,
+		refetchID: r.refetchID,
 	}
 }
 
@@ -355,7 +371,8 @@ func (r *Secrets) GenerateClusterSecrets(clusterProfile *File, masterAgeKey *Sec
 	q = q.Arg("masterAgeKey", masterAgeKey)
 
 	return &Directory{
-		query: q,
+		query:     q,
+		refetchID: r.refetchID,
 	}
 }
 
@@ -369,7 +386,13 @@ func (r *Secrets) ID(ctx context.Context) (ID, error) {
 	var response ID
 
 	q = q.Bind(&response)
-	return response, q.Execute(ctx)
+	if r.refetchID {
+		return response, q.Execute(ctx)
+	}
+	return memoizedID(ctx, r.query, func() (ID, error) {
+		err := q.Execute(ctx)
+		return response, err
+	})
 }
 
 // XXX_GraphQLType is an internal function. It returns the native GraphQL type name
@@ -455,7 +478,8 @@ func (r *Secrets) RenderTemplate(ageKey *Secret, encryptedDataFile *File, templa
 	q = q.Arg("templateFile", templateFile)
 
 	return &File{
-		query: q,
+		query:     q,
+		refetchID: r.refetchID,
 	}
 }
 

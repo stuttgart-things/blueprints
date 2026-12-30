@@ -755,10 +755,10 @@ func invoke(ctx context.Context, parentJSON []byte, parentName string, fnName st
 				}
 			}
 			var vaultCacert *dagger.File
-			if inputArgs["vaultCACert"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["vaultCACert"]), &vaultCacert)
+			if inputArgs["vaultCacert"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["vaultCacert"]), &vaultCacert)
 				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg vaultCACert", err))
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg vaultCacert", err))
 				}
 			}
 			var rotate string
@@ -1055,7 +1055,7 @@ func invoke(ctx context.Context, parentJSON []byte, parentName string, fnName st
 							WithArg("vaultToken", dag.TypeDef().WithObject("Secret").WithOptional(true), dagger.FunctionWithArgOpts{Description: "Vault token", SourceMap: dag.SourceMap("apps.go", 105, 2)}).
 							WithArg("vaultRoleID", dag.TypeDef().WithObject("Secret").WithOptional(true), dagger.FunctionWithArgOpts{Description: "Vault AppRole role ID", SourceMap: dag.SourceMap("apps.go", 108, 2)}).
 							WithArg("vaultSecretID", dag.TypeDef().WithObject("Secret").WithOptional(true), dagger.FunctionWithArgOpts{Description: "Vault AppRole secret ID", SourceMap: dag.SourceMap("apps.go", 111, 2)}).
-							WithArg("vaultCACert", dag.TypeDef().WithObject("File").WithOptional(true), dagger.FunctionWithArgOpts{Description: "CA certificate for a Vault with a private PKI", SourceMap: dag.SourceMap("apps.go", 114, 2)}).
+							WithArg("vaultCacert", dag.TypeDef().WithObject("File").WithOptional(true), dagger.FunctionWithArgOpts{Description: "CA certificate for a Vault with a private PKI", SourceMap: dag.SourceMap("apps.go", 114, 2)}).
 							WithArg("rotate", dag.TypeDef().WithKind(dagger.TypeDefKindStringKind).WithOptional(true), dagger.FunctionWithArgOpts{Description: "Generated values to regenerate: comma-separated <secret> or <secret>:<key>", SourceMap: dag.SourceMap("apps.go", 117, 2)})).
 					WithFunction(
 						dag.Function("RenderConfig",

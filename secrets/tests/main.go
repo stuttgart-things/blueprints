@@ -156,9 +156,11 @@ func setup(ctx context.Context) (*fixture, error) {
 	if f.vault, err = (&Tests{}).VaultService().Start(ctx); err != nil {
 		return nil, fmt.Errorf("start vault: %w", err)
 	}
-	if f.vaultURL, err = f.vault.Endpoint(ctx, dagger.ServiceEndpointOpts{Scheme: "http"}); err != nil {
-		return nil, fmt.Errorf("vault endpoint: %w", err)
+	host, err := f.vault.Hostname(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("vault hostname: %w", err)
 	}
+	f.vaultURL = "http://" + host + ":8200"
 	f.webhook = "https://example.invalid/hook/" + nonce()
 	_, err = f.vaultCLI().
 		WithEnvVariable("TEAMS_WEBHOOK", f.webhook).

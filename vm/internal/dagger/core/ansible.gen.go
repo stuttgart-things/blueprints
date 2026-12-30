@@ -11,6 +11,10 @@ import (
 
 type Ansible struct { // ansible (https://github.com/stuttgart-things/dagger/tree/e81ca2f1bd654c9d65d61b32f52a758d7fc872f1/ansible/main.go#L26)
 	query *querybuilder.Selection
+	// refetchID is set when this object is built through a field marked
+	// @reevaluate: it fetches its ID on every use, so each use evaluates that
+	// field again.
+	refetchID bool
 
 	execute       *bool
 	githubRelease *Void
@@ -21,7 +25,16 @@ type Ansible struct { // ansible (https://github.com/stuttgart-things/dagger/tre
 func (r *Ansible) WithGraphQLQuery(q *querybuilder.Selection) *Ansible {
 	return &Ansible{
 		query: q,
+		// The query's origin is unknown: it may go through a field that
+		// must be reevaluated.
+		refetchID: true,
 	}
+}
+
+// withLoadedID is the Ansible that q, a query of the node whose
+// ID is id, selects, knowing that ID (Loaded).
+func (r *Ansible) withLoadedID(q *querybuilder.Selection, id ID) *Ansible {
+	return &Ansible{query: q, id: &id}
 }
 
 // Build builds the collection in src to an archive (.tar.gz). Returns src with
@@ -32,7 +45,8 @@ func (r *Ansible) Build(src *Directory) *Directory { // ansible (https://github.
 	q = q.Arg("src", src)
 
 	return &Directory{
-		query: q,
+		query:     q,
+		refetchID: r.refetchID,
 	}
 }
 
@@ -227,13 +241,14 @@ func (r *Ansible) ExecuteAndExport(playbooks string, exportPaths string, opts ..
 	q = q.Arg("exportPaths", exportPaths)
 
 	return &Directory{
-		query: q,
+		query:     q,
+		refetchID: r.refetchID,
 	}
 }
 
 // GithubRelease creates a GitHub release for the given tag and uploads the
 // files as assets.
-func (r *Ansible) GithubRelease(ctx context.Context, tag string, title string, group string, repo string, files []*File, notes string, token *Secret) error { // ansible (https://github.com/stuttgart-things/dagger/tree/e81ca2f1bd654c9d65d61b32f52a758d7fc872f1/ansible/release.go#L12)
+func (r *Ansible) GitHubRelease(ctx context.Context, tag string, title string, group string, repo string, files []*File, notes string, token *Secret) error { // ansible (https://github.com/stuttgart-things/dagger/tree/e81ca2f1bd654c9d65d61b32f52a758d7fc872f1/ansible/release.go#L12)
 	assertNotNil("token", token)
 	if r.githubRelease != nil {
 		return nil
@@ -260,7 +275,13 @@ func (r *Ansible) ID(ctx context.Context) (ID, error) {
 	var response ID
 
 	q = q.Bind(&response)
-	return response, q.Execute(ctx)
+	if r.refetchID {
+		return response, q.Execute(ctx)
+	}
+	return memoizedID(ctx, r.query, func() (ID, error) {
+		err := q.Execute(ctx)
+		return response, err
+	})
 }
 
 // XXX_GraphQLType is an internal function. It returns the native GraphQL type name
@@ -323,7 +344,8 @@ func (r *Ansible) InitCollection(src *Directory, opts ...AnsibleInitCollectionOp
 	q = q.Arg("src", src)
 
 	return &AnsibleCollectionResult{
-		query: q,
+		query:     q,
+		refetchID: r.refetchID,
 	}
 }
 
@@ -350,7 +372,8 @@ func (r *Ansible) ModifyRoleIncludes(src *Directory, opts ...AnsibleModifyRoleIn
 	q = q.Arg("src", src)
 
 	return &Directory{
-		query: q,
+		query:     q,
+		refetchID: r.refetchID,
 	}
 }
 
@@ -385,7 +408,8 @@ func (r *Ansible) RunCollectionBuildPipeline(src *Directory, opts ...AnsibleRunC
 	q = q.Arg("src", src)
 
 	return &Directory{
-		query: q,
+		query:     q,
+		refetchID: r.refetchID,
 	}
 }
 
@@ -407,12 +431,17 @@ func (r *Ansible) Version(ctx context.Context) (string, error) { // ansible (htt
 // This is a local type conversion — no GraphQL call.
 func (r *Ansible) AsNode() Node {
 	return &NodeClient{
-		query: r.query,
+		query:     r.query,
+		refetchID: r.refetchID,
 	}
 }
 
 type AnsibleCollectionResult struct { // ansible (https://github.com/stuttgart-things/dagger/tree/e81ca2f1bd654c9d65d61b32f52a758d7fc872f1/ansible/collection.go#L11)
 	query *querybuilder.Selection
+	// refetchID is set when this object is built through a field marked
+	// @reevaluate: it fetches its ID on every use, so each use evaluates that
+	// field again.
+	refetchID bool
 
 	id        *ID
 	name      *string
@@ -422,14 +451,24 @@ type AnsibleCollectionResult struct { // ansible (https://github.com/stuttgart-t
 func (r *AnsibleCollectionResult) WithGraphQLQuery(q *querybuilder.Selection) *AnsibleCollectionResult {
 	return &AnsibleCollectionResult{
 		query: q,
+		// The query's origin is unknown: it may go through a field that
+		// must be reevaluated.
+		refetchID: true,
 	}
+}
+
+// withLoadedID is the AnsibleCollectionResult that q, a query of the node whose
+// ID is id, selects, knowing that ID (Loaded).
+func (r *AnsibleCollectionResult) withLoadedID(q *querybuilder.Selection, id ID) *AnsibleCollectionResult {
+	return &AnsibleCollectionResult{query: q, id: &id}
 }
 
 func (r *AnsibleCollectionResult) Directory() *Directory { // ansible (https://github.com/stuttgart-things/dagger/tree/e81ca2f1bd654c9d65d61b32f52a758d7fc872f1/ansible/collection.go#L12)
 	q := r.query.Select("directory")
 
 	return &Directory{
-		query: q,
+		query:     q,
+		refetchID: r.refetchID,
 	}
 }
 
@@ -443,7 +482,13 @@ func (r *AnsibleCollectionResult) ID(ctx context.Context) (ID, error) {
 	var response ID
 
 	q = q.Bind(&response)
-	return response, q.Execute(ctx)
+	if r.refetchID {
+		return response, q.Execute(ctx)
+	}
+	return memoizedID(ctx, r.query, func() (ID, error) {
+		err := q.Execute(ctx)
+		return response, err
+	})
 }
 
 // XXX_GraphQLType is an internal function. It returns the native GraphQL type name
@@ -510,7 +555,8 @@ func (r *AnsibleCollectionResult) Namespace(ctx context.Context) (string, error)
 // This is a local type conversion — no GraphQL call.
 func (r *AnsibleCollectionResult) AsNode() Node {
 	return &NodeClient{
-		query: r.query,
+		query:     r.query,
+		refetchID: r.refetchID,
 	}
 }
 
@@ -536,6 +582,7 @@ func (r *Query) Ansible() *Ansible { // ansible (https://github.com/stuttgart-th
 	q := r.query.Select("ansible")
 
 	return &Ansible{
-		query: q,
+		query:     q,
+		refetchID: r.refetchID,
 	}
 }

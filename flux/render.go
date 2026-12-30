@@ -68,7 +68,7 @@ func (m *Flux) RenderConfig(
 
 	renderedFile := dag.Kcl().Run(
 		dagger.KclRunOpts{
-			OciSource:  ociSource,
+			OCISource:  ociSource,
 			Parameters: params,
 			Entrypoint: entrypoint,
 		})

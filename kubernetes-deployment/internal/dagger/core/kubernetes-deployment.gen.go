@@ -11,6 +11,10 @@ import (
 
 type KubernetesDeployment struct { // kubernetes-deployment (../../../../:0:0)
 	query *querybuilder.Selection
+	// refetchID is set when this object is built through a field marked
+	// @reevaluate: it fetches its ID on every use, so each use evaluates that
+	// field again.
+	refetchID bool
 
 	applyManifests                   *string
 	deployKcl                        *string
@@ -21,7 +25,16 @@ type KubernetesDeployment struct { // kubernetes-deployment (../../../../:0:0)
 func (r *KubernetesDeployment) WithGraphQLQuery(q *querybuilder.Selection) *KubernetesDeployment {
 	return &KubernetesDeployment{
 		query: q,
+		// The query's origin is unknown: it may go through a field that
+		// must be reevaluated.
+		refetchID: true,
 	}
+}
+
+// withLoadedID is the KubernetesDeployment that q, a query of the node whose
+// ID is id, selects, knowing that ID (Loaded).
+func (r *KubernetesDeployment) withLoadedID(q *querybuilder.Selection, id ID) *KubernetesDeployment {
+	return &KubernetesDeployment{query: q, id: &id}
 }
 
 // KubernetesDeploymentApplyManifestsOpts contains options for KubernetesDeployment.ApplyManifests
@@ -32,7 +45,7 @@ type KubernetesDeploymentApplyManifestsOpts struct {
 
 	SourceFiles string
 
-	SourceUrls string
+	SourceURLs string
 
 	// Default: "apply"
 	Operation string
@@ -61,8 +74,8 @@ func (r *KubernetesDeployment) ApplyManifests(ctx context.Context, opts ...Kuber
 			q = q.Arg("sourceFiles", opts[i].SourceFiles)
 		}
 		// `sourceUrls` optional argument
-		if !querybuilder.IsZeroValue(opts[i].SourceUrls) {
-			q = q.Arg("sourceUrls", opts[i].SourceUrls)
+		if !querybuilder.IsZeroValue(opts[i].SourceURLs) {
+			q = q.Arg("sourceUrls", opts[i].SourceURLs)
 		}
 		// `operation` optional argument
 		if !querybuilder.IsZeroValue(opts[i].Operation) {
@@ -89,7 +102,7 @@ type KubernetesDeploymentDeployKclOpts struct {
 	// Local KCL source directory
 	Source *Directory
 	// OCI source path (e.g., oci://ghcr.io/stuttgart-things/kcl-module)
-	OciSource string
+	OCISource string
 	// KCL parameters as comma-separated key=value pairs
 	Parameters string
 	// YAML/JSON file containing KCL parameters
@@ -119,8 +132,8 @@ func (r *KubernetesDeployment) DeployKcl(ctx context.Context, kubeConfig *Secret
 			q = q.Arg("source", opts[i].Source)
 		}
 		// `ociSource` optional argument
-		if !querybuilder.IsZeroValue(opts[i].OciSource) {
-			q = q.Arg("ociSource", opts[i].OciSource)
+		if !querybuilder.IsZeroValue(opts[i].OCISource) {
+			q = q.Arg("ociSource", opts[i].OCISource)
 		}
 		// `parameters` optional argument
 		if !querybuilder.IsZeroValue(opts[i].Parameters) {
@@ -157,7 +170,13 @@ func (r *KubernetesDeployment) ID(ctx context.Context) (ID, error) {
 	var response ID
 
 	q = q.Bind(&response)
-	return response, q.Execute(ctx)
+	if r.refetchID {
+		return response, q.Execute(ctx)
+	}
+	return memoizedID(ctx, r.query, func() (ID, error) {
+		err := q.Execute(ctx)
+		return response, err
+	})
 }
 
 // XXX_GraphQLType is an internal function. It returns the native GraphQL type name
@@ -200,7 +219,7 @@ func (r *KubernetesDeployment) UnmarshalJSON(bs []byte) error {
 type KubernetesDeploymentInstallCustomResourceDefinitionsOpts struct {
 	KustomizeSources string
 
-	SourceUrls string
+	SourceURLs string
 
 	// Default: "apply"
 	Operation string
@@ -226,8 +245,8 @@ func (r *KubernetesDeployment) InstallCustomResourceDefinitions(ctx context.Cont
 			q = q.Arg("kustomizeSources", opts[i].KustomizeSources)
 		}
 		// `sourceUrls` optional argument
-		if !querybuilder.IsZeroValue(opts[i].SourceUrls) {
-			q = q.Arg("sourceUrls", opts[i].SourceUrls)
+		if !querybuilder.IsZeroValue(opts[i].SourceURLs) {
+			q = q.Arg("sourceUrls", opts[i].SourceURLs)
 		}
 		// `operation` optional argument
 		if !querybuilder.IsZeroValue(opts[i].Operation) {
@@ -253,6 +272,7 @@ func (r *Query) KubernetesDeployment() *KubernetesDeployment { // kubernetes-dep
 	q := r.query.Select("kubernetesDeployment")
 
 	return &KubernetesDeployment{
-		query: q,
+		query:     q,
+		refetchID: r.refetchID,
 	}
 }

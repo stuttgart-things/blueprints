@@ -13,12 +13,17 @@ func (r *Query) Vmtemplate() *Vmtemplate { // vmtemplate (../../../../:0:0)
 	q := r.query.Select("vmtemplate")
 
 	return &Vmtemplate{
-		query: q,
+		query:     q,
+		refetchID: r.refetchID,
 	}
 }
 
 type Vmtemplate struct { // vmtemplate (../../../../:0:0)
 	query *querybuilder.Selection
+	// refetchID is set when this object is built through a field marked
+	// @reevaluate: it fetches its ID on every use, so each use evaluates that
+	// field again.
+	refetchID bool
 
 	bake               *string
 	id                 *ID
@@ -28,7 +33,16 @@ type Vmtemplate struct { // vmtemplate (../../../../:0:0)
 func (r *Vmtemplate) WithGraphQLQuery(q *querybuilder.Selection) *Vmtemplate {
 	return &Vmtemplate{
 		query: q,
+		// The query's origin is unknown: it may go through a field that
+		// must be reevaluated.
+		refetchID: true,
 	}
+}
+
+// withLoadedID is the Vmtemplate that q, a query of the node whose
+// ID is id, selects, knowing that ID (Loaded).
+func (r *Vmtemplate) withLoadedID(q *querybuilder.Selection, id ID) *Vmtemplate {
+	return &Vmtemplate{query: q, id: &id}
 }
 
 // VmtemplateBakeOpts contains options for Vmtemplate.Bake
@@ -122,7 +136,8 @@ func (r *Vmtemplate) CloneGitRepository(repository string, token *Secret, opts .
 	q = q.Arg("token", token)
 
 	return &Directory{
-		query: q,
+		query:     q,
+		refetchID: r.refetchID,
 	}
 }
 
@@ -136,7 +151,13 @@ func (r *Vmtemplate) ID(ctx context.Context) (ID, error) {
 	var response ID
 
 	q = q.Bind(&response)
-	return response, q.Execute(ctx)
+	if r.refetchID {
+		return response, q.Execute(ctx)
+	}
+	return memoizedID(ctx, r.query, func() (ID, error) {
+		err := q.Execute(ctx)
+		return response, err
+	})
 }
 
 // XXX_GraphQLType is an internal function. It returns the native GraphQL type name
@@ -292,7 +313,8 @@ func (r *Vmtemplate) RenderAndCommit(packerTemplatesDir *Directory, packerTempla
 	q = q.Arg("variablesFiles", variablesFiles)
 
 	return &Directory{
-		query: q,
+		query:     q,
+		refetchID: r.refetchID,
 	}
 }
 
@@ -327,7 +349,8 @@ func (r *Vmtemplate) RenderBuildConfig(templatesDir *Directory, templates string
 	q = q.Arg("variablesFiles", variablesFiles)
 
 	return &Directory{
-		query: q,
+		query:     q,
+		refetchID: r.refetchID,
 	}
 }
 

@@ -11,6 +11,10 @@ import (
 
 type Kcl struct { // kcl (https://github.com/stuttgart-things/dagger/tree/e81ca2f1bd654c9d65d61b32f52a758d7fc872f1/kcl/main.go#L11)
 	query *querybuilder.Selection
+	// refetchID is set when this object is built through a field marked
+	// @reevaluate: it fetches its ID on every use, so each use evaluates that
+	// field again.
+	refetchID bool
 
 	id                *ID
 	kclVersion        *string
@@ -22,7 +26,16 @@ type Kcl struct { // kcl (https://github.com/stuttgart-things/dagger/tree/e81ca2
 func (r *Kcl) WithGraphQLQuery(q *querybuilder.Selection) *Kcl {
 	return &Kcl{
 		query: q,
+		// The query's origin is unknown: it may go through a field that
+		// must be reevaluated.
+		refetchID: true,
 	}
+}
+
+// withLoadedID is the Kcl that q, a query of the node whose
+// ID is id, selects, knowing that ID (Loaded).
+func (r *Kcl) withLoadedID(q *querybuilder.Selection, id ID) *Kcl {
+	return &Kcl{query: q, id: &id}
 }
 
 // KclConvertCrdOpts contains options for Kcl.ConvertCrd
@@ -52,7 +65,8 @@ func (r *Kcl) ConvertCrd(opts ...KclConvertCrdOpts) *Directory { // kcl (https:/
 	}
 
 	return &Directory{
-		query: q,
+		query:     q,
+		refetchID: r.refetchID,
 	}
 }
 
@@ -66,7 +80,13 @@ func (r *Kcl) ID(ctx context.Context) (ID, error) {
 	var response ID
 
 	q = q.Bind(&response)
-	return response, q.Execute(ctx)
+	if r.refetchID {
+		return response, q.Execute(ctx)
+	}
+	return memoizedID(ctx, r.query, func() (ID, error) {
+		err := q.Execute(ctx)
+		return response, err
+	})
 }
 
 // XXX_GraphQLType is an internal function. It returns the native GraphQL type name
@@ -127,7 +147,7 @@ type KclPushKustomizeBaseOpts struct {
 	//
 	// Module in a registry instead of a directory
 	//
-	OciSource string // kcl (https://github.com/stuttgart-things/dagger/tree/e81ca2f1bd654c9d65d61b32f52a758d7fc872f1/kcl/kustomize.go#L162)
+	OCISource string // kcl (https://github.com/stuttgart-things/dagger/tree/e81ca2f1bd654c9d65d61b32f52a758d7fc872f1/kcl/kustomize.go#L162)
 	//
 	// Parameters as key=value, separated by commas
 	//
@@ -185,8 +205,8 @@ func (r *Kcl) PushKustomizeBase(ctx context.Context, address string, tag string,
 			q = q.Arg("source", opts[i].Source)
 		}
 		// `ociSource` optional argument
-		if !querybuilder.IsZeroValue(opts[i].OciSource) {
-			q = q.Arg("ociSource", opts[i].OciSource)
+		if !querybuilder.IsZeroValue(opts[i].OCISource) {
+			q = q.Arg("ociSource", opts[i].OCISource)
 		}
 		// `parameters` optional argument
 		if !querybuilder.IsZeroValue(opts[i].Parameters) {
@@ -309,7 +329,7 @@ type KclRenderClusterbookClusterOpts struct {
 	//
 	//
 	// Default: "ghcr.io/stuttgart-things/clusterbook-cluster-gen:0.1.0"
-	OciSource string // kcl (https://github.com/stuttgart-things/dagger/tree/e81ca2f1bd654c9d65d61b32f52a758d7fc872f1/kcl/clusterbook.go#L14)
+	OCISource string // kcl (https://github.com/stuttgart-things/dagger/tree/e81ca2f1bd654c9d65d61b32f52a758d7fc872f1/kcl/clusterbook.go#L14)
 	//
 	// Parameters as key=value, separated by commas
 	//
@@ -331,8 +351,8 @@ func (r *Kcl) RenderClusterbookCluster(opts ...KclRenderClusterbookClusterOpts) 
 	q := r.query.Select("renderClusterbookCluster")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `ociSource` optional argument
-		if !querybuilder.IsZeroValue(opts[i].OciSource) {
-			q = q.Arg("ociSource", opts[i].OciSource)
+		if !querybuilder.IsZeroValue(opts[i].OCISource) {
+			q = q.Arg("ociSource", opts[i].OCISource)
 		}
 		// `parameters` optional argument
 		if !querybuilder.IsZeroValue(opts[i].Parameters) {
@@ -349,7 +369,8 @@ func (r *Kcl) RenderClusterbookCluster(opts ...KclRenderClusterbookClusterOpts) 
 	}
 
 	return &File{
-		query: q,
+		query:     q,
+		refetchID: r.refetchID,
 	}
 }
 
@@ -362,7 +383,7 @@ type KclRenderInstallYamlOpts struct {
 	//
 	// Module in a registry instead of a directory
 	//
-	OciSource string // kcl (https://github.com/stuttgart-things/dagger/tree/e81ca2f1bd654c9d65d61b32f52a758d7fc872f1/kcl/kustomize.go#L121)
+	OCISource string // kcl (https://github.com/stuttgart-things/dagger/tree/e81ca2f1bd654c9d65d61b32f52a758d7fc872f1/kcl/kustomize.go#L121)
 	//
 	// Parameters as key=value, separated by commas
 	//
@@ -400,8 +421,8 @@ func (r *Kcl) RenderInstallYaml(opts ...KclRenderInstallYamlOpts) *File { // kcl
 			q = q.Arg("source", opts[i].Source)
 		}
 		// `ociSource` optional argument
-		if !querybuilder.IsZeroValue(opts[i].OciSource) {
-			q = q.Arg("ociSource", opts[i].OciSource)
+		if !querybuilder.IsZeroValue(opts[i].OCISource) {
+			q = q.Arg("ociSource", opts[i].OCISource)
 		}
 		// `parameters` optional argument
 		if !querybuilder.IsZeroValue(opts[i].Parameters) {
@@ -426,7 +447,8 @@ func (r *Kcl) RenderInstallYaml(opts ...KclRenderInstallYamlOpts) *File { // kcl
 	}
 
 	return &File{
-		query: q,
+		query:     q,
+		refetchID: r.refetchID,
 	}
 }
 
@@ -439,7 +461,7 @@ type KclRenderKustomizeBaseOpts struct {
 	//
 	// Module in a registry instead of a directory
 	//
-	OciSource string // kcl (https://github.com/stuttgart-things/dagger/tree/e81ca2f1bd654c9d65d61b32f52a758d7fc872f1/kcl/kustomize.go#L25)
+	OCISource string // kcl (https://github.com/stuttgart-things/dagger/tree/e81ca2f1bd654c9d65d61b32f52a758d7fc872f1/kcl/kustomize.go#L25)
 	//
 	// Parameters as key=value, separated by commas
 	//
@@ -470,8 +492,8 @@ func (r *Kcl) RenderKustomizeBase(opts ...KclRenderKustomizeBaseOpts) *Directory
 			q = q.Arg("source", opts[i].Source)
 		}
 		// `ociSource` optional argument
-		if !querybuilder.IsZeroValue(opts[i].OciSource) {
-			q = q.Arg("ociSource", opts[i].OciSource)
+		if !querybuilder.IsZeroValue(opts[i].OCISource) {
+			q = q.Arg("ociSource", opts[i].OCISource)
 		}
 		// `parameters` optional argument
 		if !querybuilder.IsZeroValue(opts[i].Parameters) {
@@ -492,7 +514,8 @@ func (r *Kcl) RenderKustomizeBase(opts ...KclRenderKustomizeBaseOpts) *Directory
 	}
 
 	return &Directory{
-		query: q,
+		query:     q,
+		refetchID: r.refetchID,
 	}
 }
 
@@ -507,7 +530,7 @@ type KclRunOpts struct {
 	// ghcr.io/stuttgart-things/kcl-flux-instance:0.3.4. Without a version it is
 	// the latest one
 	//
-	OciSource string // kcl (https://github.com/stuttgart-things/dagger/tree/e81ca2f1bd654c9d65d61b32f52a758d7fc872f1/kcl/run.go#L25)
+	OCISource string // kcl (https://github.com/stuttgart-things/dagger/tree/e81ca2f1bd654c9d65d61b32f52a758d7fc872f1/kcl/run.go#L25)
 	//
 	// Parameters as key=value, separated by commas. Lists and objects are JSON,
 	// e.g. name=demo,modes=["a","b"]
@@ -555,8 +578,8 @@ func (r *Kcl) Run(opts ...KclRunOpts) *File { // kcl (https://github.com/stuttga
 			q = q.Arg("source", opts[i].Source)
 		}
 		// `ociSource` optional argument
-		if !querybuilder.IsZeroValue(opts[i].OciSource) {
-			q = q.Arg("ociSource", opts[i].OciSource)
+		if !querybuilder.IsZeroValue(opts[i].OCISource) {
+			q = q.Arg("ociSource", opts[i].OCISource)
 		}
 		// `parameters` optional argument
 		if !querybuilder.IsZeroValue(opts[i].Parameters) {
@@ -585,7 +608,8 @@ func (r *Kcl) Run(opts ...KclRunOpts) *File { // kcl (https://github.com/stuttga
 	}
 
 	return &File{
-		query: q,
+		query:     q,
+		refetchID: r.refetchID,
 	}
 }
 
@@ -632,7 +656,8 @@ func (r *Kcl) ValidateKcl(ctx context.Context, source *Directory, opts ...KclVal
 // This is a local type conversion — no GraphQL call.
 func (r *Kcl) AsNode() Node {
 	return &NodeClient{
-		query: r.query,
+		query:     r.query,
+		refetchID: r.refetchID,
 	}
 }
 
@@ -672,6 +697,7 @@ func (r *Query) Kcl(opts ...KclOpts) *Kcl { // kcl (https://github.com/stuttgart
 	}
 
 	return &Kcl{
-		query: q,
+		query:     q,
+		refetchID: r.refetchID,
 	}
 }

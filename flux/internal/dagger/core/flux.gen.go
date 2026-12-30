@@ -11,6 +11,10 @@ import (
 
 type Flux struct { // flux (../../../../:0:0)
 	query *querybuilder.Selection
+	// refetchID is set when this object is built through a field marked
+	// @reevaluate: it fetches its ID on every use, so each use evaluates that
+	// field again.
+	refetchID bool
 
 	applyConfig           *string
 	applySecrets          *string
@@ -28,7 +32,16 @@ type Flux struct { // flux (../../../../:0:0)
 func (r *Flux) WithGraphQLQuery(q *querybuilder.Selection) *Flux {
 	return &Flux{
 		query: q,
+		// The query's origin is unknown: it may go through a field that
+		// must be reevaluated.
+		refetchID: true,
 	}
+}
+
+// withLoadedID is the Flux that q, a query of the node whose
+// ID is id, selects, knowing that ID (Loaded).
+func (r *Flux) withLoadedID(q *querybuilder.Selection, id ID) *Flux {
+	return &Flux{query: q, id: &id}
 }
 
 // FluxApplyConfigOpts contains options for Flux.ApplyConfig
@@ -96,7 +109,7 @@ type FluxBootstrapOpts struct {
 	// OCI KCL module source for rendering Flux instance config
 	//
 	// Default: "ghcr.io/stuttgart-things/kcl-flux-instance?tag=0.3.4"
-	OciSource string
+	OCISource string
 	// Additional comma-separated key=value pairs for KCL parameters
 	ConfigParameters string
 	// Flux instance version
@@ -170,7 +183,7 @@ type FluxBootstrapOpts struct {
 	// Flux CLI container image
 	//
 	// Default: "ghcr.io/fluxcd/flux-cli:v2.9.6"
-	FluxCliImage string
+	FluxCLIImage string
 	// Flux operator version for Helmfile state values
 	//
 	// Default: "0.61.0"
@@ -198,8 +211,8 @@ func (r *Flux) Bootstrap(ctx context.Context, kubeConfig *Secret, opts ...FluxBo
 	q := r.query.Select("bootstrap")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `ociSource` optional argument
-		if !querybuilder.IsZeroValue(opts[i].OciSource) {
-			q = q.Arg("ociSource", opts[i].OciSource)
+		if !querybuilder.IsZeroValue(opts[i].OCISource) {
+			q = q.Arg("ociSource", opts[i].OCISource)
 		}
 		// `configParameters` optional argument
 		if !querybuilder.IsZeroValue(opts[i].ConfigParameters) {
@@ -298,8 +311,8 @@ func (r *Flux) Bootstrap(ctx context.Context, kubeConfig *Secret, opts ...FluxBo
 			q = q.Arg("applyConfig", opts[i].ApplyConfig)
 		}
 		// `fluxCliImage` optional argument
-		if !querybuilder.IsZeroValue(opts[i].FluxCliImage) {
-			q = q.Arg("fluxCliImage", opts[i].FluxCliImage)
+		if !querybuilder.IsZeroValue(opts[i].FluxCLIImage) {
+			q = q.Arg("fluxCliImage", opts[i].FluxCLIImage)
 		}
 		// `operatorVersion` optional argument
 		if !querybuilder.IsZeroValue(opts[i].OperatorVersion) {
@@ -319,7 +332,7 @@ type FluxBootstrapInfraOpts struct {
 	// OCI KCL module rendering the Kustomizations
 	//
 	// Default: "ghcr.io/stuttgart-things/claim-flux-kustomizations?tag=0.4.0"
-	OciSource string
+	OCISource string
 	// KCL entrypoint file name
 	//
 	// Default: "main.k"
@@ -357,7 +370,7 @@ type FluxBootstrapInfraOpts struct {
 	// Flux CLI image used for verification
 	//
 	// Default: "ghcr.io/fluxcd/flux-cli:v2.9.6"
-	FluxCliImage string
+	FluxCLIImage string
 }
 
 // BootstrapInfra renders infrastructure Kustomizations from a values file,
@@ -376,8 +389,8 @@ func (r *Flux) BootstrapInfra(ctx context.Context, valuesFile *File, opts ...Flu
 	q := r.query.Select("bootstrapInfra")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `ociSource` optional argument
-		if !querybuilder.IsZeroValue(opts[i].OciSource) {
-			q = q.Arg("ociSource", opts[i].OciSource)
+		if !querybuilder.IsZeroValue(opts[i].OCISource) {
+			q = q.Arg("ociSource", opts[i].OCISource)
 		}
 		// `entrypoint` optional argument
 		if !querybuilder.IsZeroValue(opts[i].Entrypoint) {
@@ -420,8 +433,8 @@ func (r *Flux) BootstrapInfra(ctx context.Context, valuesFile *File, opts ...Flu
 			q = q.Arg("verifyTimeout", opts[i].VerifyTimeout)
 		}
 		// `fluxCliImage` optional argument
-		if !querybuilder.IsZeroValue(opts[i].FluxCliImage) {
-			q = q.Arg("fluxCliImage", opts[i].FluxCliImage)
+		if !querybuilder.IsZeroValue(opts[i].FluxCLIImage) {
+			q = q.Arg("fluxCliImage", opts[i].FluxCLIImage)
 		}
 	}
 	q = q.Arg("valuesFile", valuesFile)
@@ -588,7 +601,13 @@ func (r *Flux) ID(ctx context.Context) (ID, error) {
 	var response ID
 
 	q = q.Bind(&response)
-	return response, q.Execute(ctx)
+	if r.refetchID {
+		return response, q.Execute(ctx)
+	}
+	return memoizedID(ctx, r.query, func() (ID, error) {
+		err := q.Execute(ctx)
+		return response, err
+	})
 }
 
 // XXX_GraphQLType is an internal function. It returns the native GraphQL type name
@@ -776,7 +795,8 @@ func (r *Flux) RenderClusterApps(clusterApps *File, opts ...FluxRenderClusterApp
 	q = q.Arg("clusterApps", clusterApps)
 
 	return &Directory{
-		query: q,
+		query:     q,
+		refetchID: r.refetchID,
 	}
 }
 
@@ -785,7 +805,7 @@ type FluxRenderConfigOpts struct {
 	// OCI KCL module source
 	//
 	// Default: "ghcr.io/stuttgart-things/kcl-flux-instance?tag=0.3.4"
-	OciSource string
+	OCISource string
 	// KCL entrypoint file name
 	//
 	// Default: "main.k"
@@ -809,8 +829,8 @@ func (r *Flux) RenderConfig(ctx context.Context, configParameters string, opts .
 	q := r.query.Select("renderConfig")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `ociSource` optional argument
-		if !querybuilder.IsZeroValue(opts[i].OciSource) {
-			q = q.Arg("ociSource", opts[i].OciSource)
+		if !querybuilder.IsZeroValue(opts[i].OCISource) {
+			q = q.Arg("ociSource", opts[i].OCISource)
 		}
 		// `entrypoint` optional argument
 		if !querybuilder.IsZeroValue(opts[i].Entrypoint) {
@@ -846,7 +866,7 @@ type FluxRenderInfraOpts struct {
 	// OCI KCL module rendering the Kustomizations
 	//
 	// Default: "ghcr.io/stuttgart-things/claim-flux-kustomizations?tag=0.4.0"
-	OciSource string
+	OCISource string
 	// KCL entrypoint file name
 	//
 	// Default: "main.k"
@@ -868,8 +888,8 @@ func (r *Flux) RenderInfra(valuesFile *File, opts ...FluxRenderInfraOpts) *Direc
 	q := r.query.Select("renderInfra")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `ociSource` optional argument
-		if !querybuilder.IsZeroValue(opts[i].OciSource) {
-			q = q.Arg("ociSource", opts[i].OciSource)
+		if !querybuilder.IsZeroValue(opts[i].OCISource) {
+			q = q.Arg("ociSource", opts[i].OCISource)
 		}
 		// `entrypoint` optional argument
 		if !querybuilder.IsZeroValue(opts[i].Entrypoint) {
@@ -883,7 +903,8 @@ func (r *Flux) RenderInfra(valuesFile *File, opts ...FluxRenderInfraOpts) *Direc
 	q = q.Arg("valuesFile", valuesFile)
 
 	return &Directory{
-		query: q,
+		query:     q,
+		refetchID: r.refetchID,
 	}
 }
 
@@ -931,7 +952,7 @@ type FluxWaitForReconciliationOpts struct {
 	// Flux CLI container image
 	//
 	// Default: "ghcr.io/fluxcd/flux-cli:v2.9.6"
-	FluxCliImage string
+	FluxCLIImage string
 }
 
 // WaitForReconciliation runs flux check with retry, reconciles sources,
@@ -952,8 +973,8 @@ func (r *Flux) WaitForReconciliation(ctx context.Context, kubeConfig *Secret, op
 			q = q.Arg("reconciliationTimeout", opts[i].ReconciliationTimeout)
 		}
 		// `fluxCliImage` optional argument
-		if !querybuilder.IsZeroValue(opts[i].FluxCliImage) {
-			q = q.Arg("fluxCliImage", opts[i].FluxCliImage)
+		if !querybuilder.IsZeroValue(opts[i].FluxCLIImage) {
+			q = q.Arg("fluxCliImage", opts[i].FluxCLIImage)
 		}
 	}
 	q = q.Arg("kubeConfig", kubeConfig)
@@ -968,6 +989,7 @@ func (r *Query) Flux() *Flux { // flux (../../../../:0:0)
 	q := r.query.Select("flux")
 
 	return &Flux{
-		query: q,
+		query:     q,
+		refetchID: r.refetchID,
 	}
 }

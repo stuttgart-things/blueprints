@@ -1,5 +1,8 @@
 # FLUX
 
+> Needs Dagger CLI and engine **1.0 or later**. With 0.21, use a tag up to
+> `v3.12.5`, see [Dagger version](../README.md#dagger-version).
+
 Bootstrap, render, apply, verify, and destroy workflows for Flux CD on
 Kubernetes. Extracted from `kubernetes-deployment` (#143). The redundant
 `flux-` prefix on every function was dropped in favour of the dominant

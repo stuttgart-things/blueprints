@@ -357,7 +357,7 @@ func renderKustomization(
 	// anyway: the generated client drops optional arguments that equal the
 	// zero value, so `FormatOutput: false` is never transmitted.
 	return dag.Kcl().Run(dagger.KclRunOpts{
-		OciSource:      ociSource,
+		OCISource:      ociSource,
 		ParametersFile: paramsFile,
 		Entrypoint:     entrypoint,
 	}).Contents(ctx)

@@ -13,12 +13,17 @@ func (r *Query) VM() *VM { // vm (../../../../:0:0)
 	q := r.query.Select("vm")
 
 	return &VM{
-		query: q,
+		query:     q,
+		refetchID: r.refetchID,
 	}
 }
 
 type VM struct { // vm (../../../../:0:0)
 	query *querybuilder.Selection
+	// refetchID is set when this object is built through a field marked
+	// @reevaluate: it fetches its ID on every use, so each use evaluates that
+	// field again.
+	refetchID bool
 
 	baseImage                      *string
 	commitToGit                    *string
@@ -33,7 +38,16 @@ type VM struct { // vm (../../../../:0:0)
 func (r *VM) WithGraphQLQuery(q *querybuilder.Selection) *VM {
 	return &VM{
 		query: q,
+		// The query's origin is unknown: it may go through a field that
+		// must be reevaluated.
+		refetchID: true,
 	}
+}
+
+// withLoadedID is the VM that q, a query of the node whose
+// ID is id, selects, knowing that ID (Loaded).
+func (r *VM) withLoadedID(q *querybuilder.Selection, id ID) *VM {
+	return &VM{query: q, id: &id}
 }
 
 // VMBakeFromGitOpts contains options for VM.BakeFromGit
@@ -62,7 +76,8 @@ func (r *VM) BakeFromGit(gitRepository string, opts ...VMBakeFromGitOpts) *Direc
 	q = q.Arg("gitRepository", gitRepository)
 
 	return &Directory{
-		query: q,
+		query:     q,
+		refetchID: r.refetchID,
 	}
 }
 
@@ -76,7 +91,7 @@ type VMBakeHarvesterOpts struct {
 	// OCI reference of the harvester-vm KCL module.
 	//
 	// Default: "ghcr.io/stuttgart-things/harvester-vm?tag=0.3.0"
-	OciSource string
+	OCISource string
 	// KCL parameters as a YAML file (imageId, storageClass, storage, cpuCores,
 	// memory, networkName, cloudInitSshKey, cloudInitPassword, …).
 	//
@@ -187,8 +202,8 @@ func (r *VM) BakeHarvester(kubeConfig *Secret, vmName string, opts ...VMBakeHarv
 			q = q.Arg("namespace", opts[i].Namespace)
 		}
 		// `ociSource` optional argument
-		if !querybuilder.IsZeroValue(opts[i].OciSource) {
-			q = q.Arg("ociSource", opts[i].OciSource)
+		if !querybuilder.IsZeroValue(opts[i].OCISource) {
+			q = q.Arg("ociSource", opts[i].OCISource)
 		}
 		// `kclParametersFile` optional argument
 		if !querybuilder.IsZeroValue(opts[i].KclParametersFile) {
@@ -283,7 +298,8 @@ func (r *VM) BakeHarvester(kubeConfig *Secret, vmName string, opts ...VMBakeHarv
 	q = q.Arg("vmName", vmName)
 
 	return &Directory{
-		query: q,
+		query:     q,
+		refetchID: r.refetchID,
 	}
 }
 
@@ -511,7 +527,8 @@ func (r *VM) BakeLocal(terraformDir *Directory, opts ...VMBakeLocalOpts) *Direct
 	q = q.Arg("terraformDir", terraformDir)
 
 	return &Directory{
-		query: q,
+		query:     q,
+		refetchID: r.refetchID,
 	}
 }
 
@@ -643,7 +660,8 @@ func (r *VM) BakeLocalByProfile(src *Directory, profileFile *File, opts ...VMBak
 	q = q.Arg("profileFile", profileFile)
 
 	return &Directory{
-		query: q,
+		query:     q,
+		refetchID: r.refetchID,
 	}
 }
 
@@ -676,9 +694,9 @@ type VMCommitToGitOpts struct {
 	// If non-empty, create this branch (from branchName as base) and commit there instead
 	CreateBranch string
 	// If true (and createBranch set), open a PR from the new branch back to branchName
-	CreatePr bool
+	CreatePR bool
 	// PR title (defaults to commitMessage if empty)
-	PrTitle string
+	PRTitle string
 }
 
 // CommitToGit commits a directory of files to a GitHub repository branch.
@@ -709,12 +727,12 @@ func (r *VM) CommitToGit(ctx context.Context, sourceDir *Directory, repository s
 			q = q.Arg("createBranch", opts[i].CreateBranch)
 		}
 		// `createPr` optional argument
-		if !querybuilder.IsZeroValue(opts[i].CreatePr) {
-			q = q.Arg("createPr", opts[i].CreatePr)
+		if !querybuilder.IsZeroValue(opts[i].CreatePR) {
+			q = q.Arg("createPr", opts[i].CreatePR)
 		}
 		// `prTitle` optional argument
-		if !querybuilder.IsZeroValue(opts[i].PrTitle) {
-			q = q.Arg("prTitle", opts[i].PrTitle)
+		if !querybuilder.IsZeroValue(opts[i].PRTitle) {
+			q = q.Arg("prTitle", opts[i].PRTitle)
 		}
 	}
 	q = q.Arg("sourceDir", sourceDir)
@@ -914,9 +932,9 @@ type VMExecuteAnsibleEncryptAndCommitOpts struct {
 	// If non-empty, create this branch (from gitBranch as base) and commit there instead
 	GitCreateBranch string
 	// If true (and gitCreateBranch set), open a PR from the new branch back to gitBranch
-	GitCreatePr bool
+	GitCreatePR bool
 	// PR title (defaults to gitCommitMessage if empty)
-	GitPrTitle string
+	GitPRTitle string
 	// Comma-separated list of target filenames for exported files (maps 1:1 to exportPaths)
 	// If not set, original filenames are used
 	ExportTargetNames string
@@ -1021,12 +1039,12 @@ func (r *VM) ExecuteAnsibleEncryptAndCommit(ctx context.Context, playbooks strin
 			q = q.Arg("gitCreateBranch", opts[i].GitCreateBranch)
 		}
 		// `gitCreatePr` optional argument
-		if !querybuilder.IsZeroValue(opts[i].GitCreatePr) {
-			q = q.Arg("gitCreatePr", opts[i].GitCreatePr)
+		if !querybuilder.IsZeroValue(opts[i].GitCreatePR) {
+			q = q.Arg("gitCreatePr", opts[i].GitCreatePR)
 		}
 		// `gitPrTitle` optional argument
-		if !querybuilder.IsZeroValue(opts[i].GitPrTitle) {
-			q = q.Arg("gitPrTitle", opts[i].GitPrTitle)
+		if !querybuilder.IsZeroValue(opts[i].GitPRTitle) {
+			q = q.Arg("gitPrTitle", opts[i].GitPRTitle)
 		}
 		// `exportTargetNames` optional argument
 		if !querybuilder.IsZeroValue(opts[i].ExportTargetNames) {
@@ -1163,7 +1181,8 @@ func (r *VM) ExecuteAnsibleWithExport(playbooks string, exportPaths string, opts
 	q = q.Arg("exportPaths", exportPaths)
 
 	return &Directory{
-		query: q,
+		query:     q,
+		refetchID: r.refetchID,
 	}
 }
 
@@ -1308,7 +1327,8 @@ func (r *VM) ExecuteTerraform(terraformDir *Directory, opts ...VMExecuteTerrafor
 	q = q.Arg("terraformDir", terraformDir)
 
 	return &Directory{
-		query: q,
+		query:     q,
+		refetchID: r.refetchID,
 	}
 }
 
@@ -1322,7 +1342,13 @@ func (r *VM) ID(ctx context.Context) (ID, error) {
 	var response ID
 
 	q = q.Bind(&response)
-	return response, q.Execute(ctx)
+	if r.refetchID {
+		return response, q.Execute(ctx)
+	}
+	return memoizedID(ctx, r.query, func() (ID, error) {
+		err := q.Execute(ctx)
+		return response, err
+	})
 }
 
 // XXX_GraphQLType is an internal function. It returns the native GraphQL type name
@@ -1471,7 +1497,7 @@ func (r *VM) OutputTerraformRunWithCreds(ctx context.Context, terraformDir *Dire
 type VMRenderHarvesterVMOpts struct {
 
 	// Default: "ghcr.io/stuttgart-things/harvester-vm?tag=0.3.0"
-	OciSource string
+	OCISource string
 
 	KclParametersFile *File
 
@@ -1497,8 +1523,8 @@ func (r *VM) RenderHarvesterVM(opts ...VMRenderHarvesterVMOpts) *File {
 	q := r.query.Select("renderHarvesterVm")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `ociSource` optional argument
-		if !querybuilder.IsZeroValue(opts[i].OciSource) {
-			q = q.Arg("ociSource", opts[i].OciSource)
+		if !querybuilder.IsZeroValue(opts[i].OCISource) {
+			q = q.Arg("ociSource", opts[i].OCISource)
 		}
 		// `kclParametersFile` optional argument
 		if !querybuilder.IsZeroValue(opts[i].KclParametersFile) {
@@ -1519,7 +1545,8 @@ func (r *VM) RenderHarvesterVM(opts ...VMRenderHarvesterVMOpts) *File {
 	}
 
 	return &File{
-		query: q,
+		query:     q,
+		refetchID: r.refetchID,
 	}
 }
 

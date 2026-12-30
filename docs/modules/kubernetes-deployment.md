@@ -4,20 +4,10 @@ Render Helmfiles, apply manifests and install CRDs.
 
 ## Features
 
-- Render Helmfiles from Git sources
 - Apply Kubernetes manifests from URLs
 - Install Custom Resource Definitions (CRDs) via Kustomize
 
 ## Usage
-
-### Render Helmfile
-
-```bash
-dagger call -m kubernetes-deployment deploy-helmfile \
-  --operation template \
-  --helmfile-ref "git::https://github.com/stuttgart-things/helm.git@apps/nginx.yaml.gotmpl" \
-  --progress plain
-```
 
 ### Apply Manifests
 
@@ -42,13 +32,6 @@ dagger call -m kubernetes-deployment install-custom-resource-definitions \
 ```
 
 ## Parameters
-
-### deploy-helmfile
-
-| Parameter | Description |
-|-----------|-------------|
-| `--operation` | Helmfile operation (e.g., `template`, `apply`) |
-| `--helmfile-ref` | Git reference to Helmfile |
 
 ### apply-manifests
 

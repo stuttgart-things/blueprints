@@ -12,6 +12,10 @@ import (
 // Kubernetes runs kubectl against a cluster
 type Kubernetes struct { // kubernetes (https://github.com/stuttgart-things/dagger/tree/e81ca2f1bd654c9d65d61b32f52a758d7fc872f1/kubernetes/main.go#L6)
 	query *querybuilder.Selection
+	// refetchID is set when this object is built through a field marked
+	// @reevaluate: it fetches its ID on every use, so each use evaluates that
+	// field again.
+	refetchID bool
 
 	checkResourceStatus    *bool
 	command                *string
@@ -23,7 +27,16 @@ type Kubernetes struct { // kubernetes (https://github.com/stuttgart-things/dagg
 func (r *Kubernetes) WithGraphQLQuery(q *querybuilder.Selection) *Kubernetes {
 	return &Kubernetes{
 		query: q,
+		// The query's origin is unknown: it may go through a field that
+		// must be reevaluated.
+		refetchID: true,
 	}
+}
+
+// withLoadedID is the Kubernetes that q, a query of the node whose
+// ID is id, selects, knowing that ID (Loaded).
+func (r *Kubernetes) withLoadedID(q *querybuilder.Selection, id ID) *Kubernetes {
+	return &Kubernetes{query: q, id: &id}
 }
 
 // CheckResourceStatus returns whether a resource exists. It is an error if the
@@ -176,7 +189,13 @@ func (r *Kubernetes) ID(ctx context.Context) (ID, error) {
 	var response ID
 
 	q = q.Bind(&response)
-	return response, q.Execute(ctx)
+	if r.refetchID {
+		return response, q.Execute(ctx)
+	}
+	return memoizedID(ctx, r.query, func() (ID, error) {
+		err := q.Execute(ctx)
+		return response, err
+	})
 }
 
 // XXX_GraphQLType is an internal function. It returns the native GraphQL type name
@@ -304,7 +323,8 @@ func (r *Kubernetes) Kubectl(ctx context.Context, opts ...KubernetesKubectlOpts)
 // This is a local type conversion — no GraphQL call.
 func (r *Kubernetes) AsNode() Node {
 	return &NodeClient{
-		query: r.query,
+		query:     r.query,
+		refetchID: r.refetchID,
 	}
 }
 
@@ -331,6 +351,7 @@ func (r *Query) Kubernetes(opts ...KubernetesOpts) *Kubernetes { // kubernetes (
 	}
 
 	return &Kubernetes{
-		query: q,
+		query:     q,
+		refetchID: r.refetchID,
 	}
 }

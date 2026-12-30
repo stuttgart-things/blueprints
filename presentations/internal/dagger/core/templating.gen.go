@@ -14,12 +14,17 @@ func (r *Query) Templating() *Templating { // templating (https://github.com/stu
 	q := r.query.Select("templating")
 
 	return &Templating{
-		query: q,
+		query:     q,
+		refetchID: r.refetchID,
 	}
 }
 
 type Templating struct { // templating (https://github.com/stuttgart-things/dagger/tree/e81ca2f1bd654c9d65d61b32f52a758d7fc872f1/templating/main.go#L12)
 	query *querybuilder.Selection
+	// refetchID is set when this object is built through a field marked
+	// @reevaluate: it fetches its ID on every use, so each use evaluates that
+	// field again.
+	refetchID bool
 
 	id           *ID
 	renderInline *string
@@ -28,7 +33,16 @@ type Templating struct { // templating (https://github.com/stuttgart-things/dagg
 func (r *Templating) WithGraphQLQuery(q *querybuilder.Selection) *Templating {
 	return &Templating{
 		query: q,
+		// The query's origin is unknown: it may go through a field that
+		// must be reevaluated.
+		refetchID: true,
 	}
+}
+
+// withLoadedID is the Templating that q, a query of the node whose
+// ID is id, selects, knowing that ID (Loaded).
+func (r *Templating) withLoadedID(q *querybuilder.Selection, id ID) *Templating {
+	return &Templating{query: q, id: &id}
 }
 
 // A unique identifier for this Templating.
@@ -41,7 +55,13 @@ func (r *Templating) ID(ctx context.Context) (ID, error) {
 	var response ID
 
 	q = q.Bind(&response)
-	return response, q.Execute(ctx)
+	if r.refetchID {
+		return response, q.Execute(ctx)
+	}
+	return memoizedID(ctx, r.query, func() (ID, error) {
+		err := q.Execute(ctx)
+		return response, err
+	})
 }
 
 // XXX_GraphQLType is an internal function. It returns the native GraphQL type name
@@ -122,7 +142,8 @@ func (r *Templating) Render(src *Directory, templates string, opts ...Templating
 	q = q.Arg("templates", templates)
 
 	return &Directory{
-		query: q,
+		query:     q,
+		refetchID: r.refetchID,
 	}
 }
 
@@ -158,7 +179,8 @@ func (r *Templating) RenderFromFile(templates string, dataFile string, opts ...T
 	q = q.Arg("dataFile", dataFile)
 
 	return &Directory{
-		query: q,
+		query:     q,
+		refetchID: r.refetchID,
 	}
 }
 
@@ -204,6 +226,7 @@ func (r *Templating) RenderInline(ctx context.Context, templateData string, opts
 // This is a local type conversion — no GraphQL call.
 func (r *Templating) AsNode() Node {
 	return &NodeClient{
-		query: r.query,
+		query:     r.query,
+		refetchID: r.refetchID,
 	}
 }

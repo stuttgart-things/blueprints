@@ -13,12 +13,17 @@ func (r *Query) RepositoryLinting() *RepositoryLinting { // repository-linting (
 	q := r.query.Select("repositoryLinting")
 
 	return &RepositoryLinting{
-		query: q,
+		query:     q,
+		refetchID: r.refetchID,
 	}
 }
 
 type RepositoryLinting struct { // repository-linting (../../../../:0:0)
 	query *querybuilder.Selection
+	// refetchID is set when this object is built through a field marked
+	// @reevaluate: it fetches its ID on every use, so each use evaluates that
+	// field again.
+	refetchID bool
 
 	analyzeReportAndCreateIssue *string
 	createGithubIssue           *string
@@ -29,7 +34,16 @@ type RepositoryLinting struct { // repository-linting (../../../../:0:0)
 func (r *RepositoryLinting) WithGraphQLQuery(q *querybuilder.Selection) *RepositoryLinting {
 	return &RepositoryLinting{
 		query: q,
+		// The query's origin is unknown: it may go through a field that
+		// must be reevaluated.
+		refetchID: true,
 	}
+}
+
+// withLoadedID is the RepositoryLinting that q, a query of the node whose
+// ID is id, selects, knowing that ID (Loaded).
+func (r *RepositoryLinting) withLoadedID(q *querybuilder.Selection, id ID) *RepositoryLinting {
+	return &RepositoryLinting{query: q, id: &id}
 }
 
 // RepositoryLintingAnalyzeReportOpts contains options for RepositoryLinting.AnalyzeReport
@@ -53,7 +67,8 @@ func (r *RepositoryLinting) AnalyzeReport(reportFile *File, model string, opts .
 	q = q.Arg("model", model)
 
 	return &File{
-		query: q,
+		query:     q,
+		refetchID: r.refetchID,
 	}
 }
 
@@ -102,8 +117,8 @@ func (r *RepositoryLinting) AnalyzeReportAndCreateIssue(ctx context.Context, rep
 	return response, q.Execute(ctx)
 }
 
-// RepositoryLintingCreateGithubIssueOpts contains options for RepositoryLinting.CreateGithubIssue
-type RepositoryLintingCreateGithubIssueOpts struct {
+// RepositoryLintingCreateGitHubIssueOpts contains options for RepositoryLinting.CreateGitHubIssue
+type RepositoryLintingCreateGitHubIssueOpts struct {
 	// Ref/Branch to checkout - If not specified, defaults to "main"
 	//
 	// Default: "main"
@@ -115,7 +130,7 @@ type RepositoryLintingCreateGithubIssueOpts struct {
 }
 
 // CreateGithubIssue creates a GitHub issue for the linting findings
-func (r *RepositoryLinting) CreateGithubIssue(ctx context.Context, repository string, title string, body string, token *Secret, opts ...RepositoryLintingCreateGithubIssueOpts) (string, error) {
+func (r *RepositoryLinting) CreateGitHubIssue(ctx context.Context, repository string, title string, body string, token *Secret, opts ...RepositoryLintingCreateGitHubIssueOpts) (string, error) {
 	assertNotNil("token", token)
 	if r.createGithubIssue != nil {
 		return *r.createGithubIssue, nil
@@ -200,7 +215,13 @@ func (r *RepositoryLinting) ID(ctx context.Context) (ID, error) {
 	var response ID
 
 	q = q.Bind(&response)
-	return response, q.Execute(ctx)
+	if r.refetchID {
+		return response, q.Execute(ctx)
+	}
+	return memoizedID(ctx, r.query, func() (ID, error) {
+		err := q.Execute(ctx)
+		return response, err
+	})
 }
 
 // XXX_GraphQLType is an internal function. It returns the native GraphQL type name
@@ -266,7 +287,8 @@ func (r *RepositoryLinting) LintMarkdown(src *Directory, opts ...RepositoryLinti
 	q = q.Arg("src", src)
 
 	return &File{
-		query: q,
+		query:     q,
+		refetchID: r.refetchID,
 	}
 }
 
@@ -297,7 +319,8 @@ func (r *RepositoryLinting) LintYaml(src *Directory, opts ...RepositoryLintingLi
 	q = q.Arg("src", src)
 
 	return &File{
-		query: q,
+		query:     q,
+		refetchID: r.refetchID,
 	}
 }
 
@@ -334,7 +357,8 @@ func (r *RepositoryLinting) RunPreCommit(src *Directory, opts ...RepositoryLinti
 	q = q.Arg("src", src)
 
 	return &File{
-		query: q,
+		query:     q,
+		refetchID: r.refetchID,
 	}
 }
 
@@ -364,7 +388,8 @@ func (r *RepositoryLinting) ScanSecrets(src *Directory, opts ...RepositoryLintin
 	q = q.Arg("src", src)
 
 	return &File{
-		query: q,
+		query:     q,
+		refetchID: r.refetchID,
 	}
 }
 
@@ -483,6 +508,7 @@ func (r *RepositoryLinting) ValidateMultipleTechnologies(src *Directory, opts ..
 	q = q.Arg("src", src)
 
 	return &File{
-		query: q,
+		query:     q,
+		refetchID: r.refetchID,
 	}
 }

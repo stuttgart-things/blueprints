@@ -124,7 +124,7 @@ func (m *Argocd) RenderClusterbookClusterConfig(
 	addStr("clusterLabels", clusterLabels)
 
 	opts := dagger.KclRunOpts{
-		OciSource:  ociSource,
+		OCISource:  ociSource,
 		Entrypoint: entrypoint,
 	}
 	if len(params) > 0 {

@@ -168,7 +168,7 @@ tasks:
       MODULE: secrets
       FUNCTION: render-template
       SOPS_KEY: env://SOPS_AGE_KEY
-      SOPS_RECIPIENT: cmd:echo age19vgzvmpt9tdlcsu8rzaacj397yz8gguz38nsmuy6eeelt5vjsyms542xtm
+      SOPS_RECIPIENT: cmd://echo age19vgzvmpt9tdlcsu8rzaacj397yz8gguz38nsmuy6eeelt5vjsyms542xtm
       ENCRYPTED_DATA_FILE: tests/vm/terraform.tfvars.enc.json
       TEMPLATE_FILE: tests/configuration/vault-secret.json.tmpl
       FILE_EXTENSION: json

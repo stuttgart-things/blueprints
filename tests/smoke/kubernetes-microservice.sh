@@ -35,7 +35,7 @@ check() {
 echo 'releases: []' >"${tmp}/helmfile.yaml"
 echo 'apiVersion: v1' >"${tmp}/kubeconfig"
 check "analyze-helmfile plans, queries and analyzes" pass \
-  "ANALYSIS of SCOPE: check nodes, ## Context file, Error querying nodes" \
+  "ANALYSIS of SCOPE: check nodes, ## Context file, was refused" \
   analyze-helmfile --src "${tmp}" --kube-config "file://${tmp}/kubeconfig" --model gpt-test contents
 
 echo "all checks passed"

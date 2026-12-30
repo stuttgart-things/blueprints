@@ -15,7 +15,7 @@ def reply(text):
         return '```json\n[{"operation": "get", "resourceKind": "nodes", "namespace": "", "description": "list"}]\n```'
     if "scope description" in text:
         return "SCOPE: check nodes"
-    seen = [w for w in ("REPORT", "SCOPE: check nodes", "## Context file", "Error querying nodes") if w in text]
+    seen = [w for w in ("REPORT", "SCOPE: check nodes", "## Context file", "was refused") if w in text]
     return "ANALYSIS of " + ", ".join(seen)
 
 

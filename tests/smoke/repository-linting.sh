@@ -1,43 +1,49 @@
 #!/usr/bin/env bash
-# Smoke test for the AI functions of repository-linting. The model is a fake in a
-# container on the Docker bridge, which the Dagger engine reaches. So it needs no
-# API key, and says nothing about the quality of real replies.
-set -euo pipefail
-
-cd "$(git rev-parse --show-toplevel)"
-
+# Smoke test for the repository-linting module. No issue is created.
 MODULE=repository-linting
-tmp=$(mktemp -d)
-model=
-cleanup() {
-  [ -z "${model}" ] || docker rm -f "${model}" >/dev/null
-  rm -rf "${tmp}"
-}
-trap cleanup EXIT
+# shellcheck source=tests/smoke/lib.sh
+. "$(dirname "$0")/lib.sh"
 
-model=$(docker run -d -v "${PWD}/tests/llm:/llm:ro" python:3.14-alpine python /llm/fake.py)
-ip=$(docker inspect "${model}" --format '{{.NetworkSettings.Networks.bridge.IPAddress}}')
-export OPENAI_BASE_URL="http://${ip}:8080/v1" OPENAI_API_KEY=unused # pragma: allowlist secret
-
-# check <description> <pass|fail> <needle> <function and args...>
-check() {
-  local description=$1 want=$2 needle=$3 out got=pass
-  shift 3
-  out=$(dagger api call -m "./${MODULE}" --progress plain "$@" 2>&1) || got=fail
-  if [[ "${got}" != "${want}" || "${out}" != *"${needle}"* ]]; then
-    printf 'FAIL: %s: %s, expected %s with %s\n%s\n' "${description}" "${got}" "${want}" "${needle}" "${out}"
-    exit 1
-  fi
-  echo "ok: ${description}"
-}
-
+start_model
+# shellcheck disable=SC2016
 echo 'REPORT line 1: $x is not defined' >"${tmp}/report.txt"
 check "analyze-report passes the report to the model" pass "ANALYSIS of REPORT" \
-  analyze-report --report-file "${tmp}/report.txt" --model gpt-test contents
-
+  analyze-report --report-file "${tmp}/report.txt" --model gpt-test contents &
 # Stops before GitHub is contacted.
 export UNUSED_TOKEN=unused
 check "create-issue refuses a reply without JSON" fail "no JSON object in the reply" \
-  create-issue --content NOJSON --repository example/example --token env://UNUSED_TOKEN --model gpt-test
+  create-issue --content NOJSON --repository example/example --token env://UNUSED_TOKEN --model gpt-test &
+wait
 
-echo "all checks passed"
+validate=(validate-multiple-technologies --src tests/repository-linting/test-repo)
+check "validate merges the reports" pass "=== Markdown Linting Results ===" "${validate[@]}" contents
+check "validate fails for findings" fail "produced findings (failOn=markdown)" \
+  "${validate[@]}" --fail-on markdown contents &
+check "validate refuses an unknown policy" fail 'unsupported failOn value: "all"' \
+  "${validate[@]}" --fail-on all contents &
+check "scan-secrets returns its report" pass '"results": {}' \
+  scan-secrets --src tests/repository-linting/test-repo contents &
+wait
+
+# hook <name> <command> creates a repository with one local pre-commit hook.
+hook() {
+  mkdir "${tmp}/$1"
+  git -C "${tmp}/$1" init -q
+  cat >"${tmp}/$1/.pre-commit-config.yaml" <<Y
+repos:
+  - repo: local
+    hooks: [{id: test, name: test, language: system, entry: "$2", pass_filenames: false}]
+Y
+  git -C "${tmp}/$1" add -A
+}
+hook clean true
+hook dirty false
+hook broken true
+echo 'repos: 1' >"${tmp}/broken/.pre-commit-config.yaml"
+precommit=(validate-multiple-technologies --enable-yaml=false --enable-markdown=false --enable-pre-commit --fail-on any)
+check "validate accepts passed hooks" pass "Passed" "${precommit[@]}" --src "${tmp}/clean" contents
+check "validate fails for a failed hook" fail "(failOn=any)" "${precommit[@]}" --src "${tmp}/dirty" contents &
+check "validate fails if a linter cannot run" fail "pre-commit failed with exit code" \
+  "${precommit[@]}" --fail-on none --src "${tmp}/broken" contents &
+
+finish

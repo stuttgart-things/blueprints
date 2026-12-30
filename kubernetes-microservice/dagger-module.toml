@@ -1,0 +1,22 @@
+name = "kubernetes-microservice"
+engineVersion = "v0.21.9"
+disableDefaultFunctionCaching = true
+
+[runtime]
+source = "go"
+
+[[dependencies]]
+name = "crane"
+source = "github.com/stuttgart-things/dagger/crane@v1.0.0"
+
+[[dependencies]]
+name = "docker"
+source = "github.com/stuttgart-things/dagger/docker@v1.0.0"
+
+[[dependencies]]
+name = "kubernetes"
+source = "github.com/stuttgart-things/dagger/kubernetes@v1.0.0"
+
+[[dependencies]]
+name = "trivy"
+source = "github.com/stuttgart-things/dagger/trivy@v1.0.0"

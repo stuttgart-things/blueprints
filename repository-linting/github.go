@@ -6,6 +6,8 @@ import (
 )
 
 // CreateGithubIssue creates a GitHub issue for the linting findings
+//
+// +cache="never"
 func (m *RepositoryLinting) CreateGithubIssue(
 	ctx context.Context,
 	// Repository in format "owner/repo"
@@ -23,13 +25,13 @@ func (m *RepositoryLinting) CreateGithubIssue(
 	// GitHub token for authentication
 	token *dagger.Secret) (string, error) {
 
-	return dag.Git().CreateGithubIssue(
+	return dag.Git().CreateGitHubIssue(
 		ctx,
 		repository,
 		title,
 		body,
 		token,
-		dagger.GitCreateGithubIssueOpts{
+		dagger.GitCreateGitHubIssueOpts{
 			Ref:       ref,
 			Label:     label,
 			Assignees: assignees,

@@ -6,6 +6,8 @@ import (
 )
 
 // CREATE A GITHUB ISSUE WITH AI-ENHANCED FORMATTING
+//
+// +cache="never"
 func (m *RepositoryLinting) CreateIssue(
 	ctx context.Context,
 	// User's issue description

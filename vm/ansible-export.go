@@ -10,6 +10,8 @@ import (
 
 // ExecuteAnsibleWithExport runs Ansible playbooks and exports specified files from the container.
 // Same parameters as ExecuteAnsible plus exportPaths (comma-separated file paths to extract).
+//
+// +cache="session"
 func (m *Vm) ExecuteAnsibleWithExport(
 	ctx context.Context,
 	// +optional
@@ -56,16 +58,14 @@ func (m *Vm) ExecuteAnsibleWithExport(
 	// +optional
 	// +default="simple"
 	inventoryType string,
-	// Any value that changes between runs -- a timestamp, a CI run id. Forces a
-	// fresh fetch of the remote requirements AND a real playbook run instead of
-	// a cached one (the value goes into src as a marker file). Leave empty to
-	// keep Dagger's caching.
+	// No longer needed, every call runs the playbooks and renders the requirements
+	// again. Kept for existing callers
 	// +optional
 	// +default=""
 	cacheBuster string,
 ) (*dagger.Directory, error) {
 
-	prep, err := m.prepareAnsibleExecution(ctx, src, requirements, inventory, hosts, parameters, parametersFile, requirementsTemplate, requirementsData, inventoryType, cacheBuster)
+	prep, err := m.prepareAnsibleExecution(ctx, src, requirements, inventory, hosts, parameters, parametersFile, requirementsTemplate, requirementsData, inventoryType)
 	if err != nil {
 		return nil, err
 	}
@@ -92,6 +92,8 @@ func (m *Vm) ExecuteAnsibleWithExport(
 
 // ExecuteAnsibleEncryptAndCommit runs Ansible playbooks, extracts files from the container,
 // encrypts them with SOPS, and commits the encrypted files to a Git repository.
+//
+// +cache="never"
 func (m *Vm) ExecuteAnsibleEncryptAndCommit(
 	ctx context.Context,
 	// +optional
@@ -135,10 +137,8 @@ func (m *Vm) ExecuteAnsibleEncryptAndCommit(
 	// +optional
 	// +default="simple"
 	inventoryType string,
-	// Any value that changes between runs -- a timestamp, a CI run id. Forces a
-	// fresh fetch of the remote requirements AND a real playbook run instead of
-	// a cached one (the value goes into src as a marker file). Leave empty to
-	// keep Dagger's caching.
+	// No longer needed, every call runs the playbooks and renders the requirements
+	// again. Kept for existing callers
 	// +optional
 	// +default=""
 	cacheBuster string,

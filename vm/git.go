@@ -3,10 +3,14 @@ package main
 import (
 	"context"
 	"dagger/vm/internal/dagger"
+	"errors"
 	"fmt"
 	"strings"
 )
 
+// BakeFromGit clones a GitHub repository and returns its content.
+//
+// +cache="session"
 func (m *Vm) BakeFromGit(
 	ctx context.Context,
 	// Repository to clone from GitHub
@@ -20,11 +24,15 @@ func (m *Vm) BakeFromGit(
 	gitToken *dagger.Secret,
 ) (*dagger.Directory, error) {
 
+	if gitToken == nil {
+		return nil, errors.New("gitToken is required, the GitHub CLI does not clone without one")
+	}
+
 	// CLONE GIT REPOSITORY
-	workingDir = dag.Git().CloneGithub(
+	workingDir = dag.Git().CloneGitHub(
 		gitRepository,
 		gitToken,
-		dagger.GitCloneGithubOpts{
+		dagger.GitCloneGitHubOpts{
 			Ref: gitRef,
 		},
 	)
@@ -47,7 +55,10 @@ func (m *Vm) BakeFromGit(
 }
 
 // CommitToGit commits a directory of files to a GitHub repository branch.
-// Optionally creates a new branch and opens a pull request.
+// Optionally creates a new branch and opens a pull request. A branch that exists
+// already is reset to its base.
+//
+// +cache="never"
 func (m *Vm) CommitToGit(
 	ctx context.Context,
 	// Directory containing files to commit
@@ -84,8 +95,9 @@ func (m *Vm) CommitToGit(
 
 	// Create a new branch if requested
 	if createBranch != "" {
-		_, err := dag.Git().CreateGithubBranch(ctx, repository, createBranch, gitToken, dagger.GitCreateGithubBranchOpts{
+		_, err := dag.Git().CreateGitHubBranch(ctx, repository, createBranch, gitToken, dagger.GitCreateGitHubBranchOpts{
 			BaseBranch: branchName,
+			IfExists:   "reset",
 		})
 		if err != nil {
 			return "", fmt.Errorf("create-branch: %w", err)
@@ -94,7 +106,7 @@ func (m *Vm) CommitToGit(
 	}
 
 	// Commit files to the target branch
-	_, err := dag.Git().AddFolderToGithubBranch(
+	_, err := dag.Git().AddFolderToGitHubBranch(
 		ctx,
 		repository,
 		targetBranch,
@@ -104,7 +116,7 @@ func (m *Vm) CommitToGit(
 		destinationPath,
 	)
 	if err != nil {
-		if strings.Contains(err.Error(), "no changes to commit") {
+		if strings.Contains(errorText(err), "no changes to commit") {
 			return fmt.Sprintf("No changes to commit (files already up-to-date in %s)", repository), nil
 		}
 		return "", fmt.Errorf("commit-to-git: %w", err)
@@ -117,7 +129,7 @@ func (m *Vm) CommitToGit(
 			title = commitMessage
 		}
 
-		prURL, err := dag.Git().CreateGithubPullRequest(ctx, repository, createBranch, title, commitMessage, gitToken, dagger.GitCreateGithubPullRequestOpts{
+		prURL, err := dag.Git().CreateGitHubPullRequest(ctx, repository, createBranch, title, commitMessage, gitToken, dagger.GitCreateGitHubPullRequestOpts{
 			BaseBranch: branchName,
 		})
 		if err != nil {
@@ -127,4 +139,14 @@ func (m *Vm) CommitToGit(
 	}
 
 	return fmt.Sprintf("Committed to %s branch %s at %s", repository, targetBranch, destinationPath), nil
+}
+
+// errorText returns an error with the output of the command that failed. The
+// error itself may only name the exit code.
+func errorText(err error) string {
+	var exec *dagger.ExecError
+	if errors.As(err, &exec) {
+		return err.Error() + "\n" + exec.Stdout + "\n" + exec.Stderr
+	}
+	return err.Error()
 }

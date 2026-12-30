@@ -1,0 +1,11 @@
+---
+enablePvc: true
+enableCloudConfig: true
+enableVm: true
+storageClassName: standard
+storage: 1Gi
+volumeMode: Filesystem
+accessModes: '["ReadWriteOnce"]'
+cloudInitUsername: smoke
+cloudInitPassword: smoke # pragma: allowlist secret
+networkName: vms

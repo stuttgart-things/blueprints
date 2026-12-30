@@ -33,11 +33,15 @@ type ProfileConfig struct {
 	AnsibleEnv []string `yaml:"ansibleEnv"`
 }
 
+// BakeLocalByProfile is BakeLocal with the settings from a YAML file.
+//
+// +cache="session"
 func (m *Vm) BakeLocalByProfile(
 	ctx context.Context,
 	src *dagger.Directory,
-	// +optional
-	profile *dagger.File,
+	// YAML file with the settings, see ProfileConfig. Not called profile: the CLI
+	// has a hidden flag of that name and refuses a second one
+	profileFile *dagger.File,
 	// +optional
 	sopsKey *dagger.Secret,
 	// +optional
@@ -67,13 +71,8 @@ func (m *Vm) BakeLocalByProfile(
 	// +optional
 	// +default="https://raw.githubusercontent.com/stuttgart-things/ansible/refs/heads/main/templates/requirements-data.yaml"
 	requirementsData string,
-	// Any value that changes between runs -- a timestamp, a CI run id. Forces a
-	// fresh fetch of the remote requirements AND a real playbook run instead of
-	// a cached one.
-	//
-	// Deliberately NOT a field in execution.yaml: it is a property of THIS run,
-	// not of the VM being built, and committing one would make it stale by
-	// definition. pr-vm-deploy.yaml should pass the run id.
+	// No longer needed, every call runs the playbooks and renders the requirements
+	// again. Kept for existing callers
 	// +optional
 	// +default=""
 	cacheBuster string,
@@ -99,11 +98,7 @@ func (m *Vm) BakeLocalByProfile(
 ) (*dagger.Directory, error) {
 
 	// READ AND PARSE PROFILE
-	if profile == nil {
-		return nil, fmt.Errorf("profile file is required")
-	}
-
-	profileContent, err := profile.Contents(ctx)
+	profileContent, err := profileFile.Contents(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("reading profile file failed: %w", err)
 	}

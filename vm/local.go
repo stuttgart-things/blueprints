@@ -10,6 +10,11 @@ import (
 	"time"
 )
 
+// BakeLocal runs Terraform and then Ansible against the created machines.
+// Without playbooks it stops after Terraform. Returns the Terraform directory
+// with inventory.yaml and outputs.json.
+//
+// +cache="session"
 func (m *Vm) BakeLocal(
 	ctx context.Context,
 	terraformDir *dagger.Directory,
@@ -62,14 +67,8 @@ func (m *Vm) BakeLocal(
 	// +optional
 	// +default="https://raw.githubusercontent.com/stuttgart-things/ansible/refs/heads/main/templates/requirements-data.yaml"
 	requirementsData string,
-	// Any value that changes between runs -- a timestamp, a CI run id. Forces a
-	// fresh fetch of the remote requirements AND a real playbook run instead of
-	// a cached one (the value goes into src as a marker file). Leave empty to
-	// keep Dagger's caching.
-	//
-	// Worth passing from CI: the dagger-labda runner keeps its engine between
-	// runs, so without it a merged collection bump can stay invisible to the
-	// pipeline indefinitely.
+	// No longer needed, every call runs the playbooks and renders the requirements
+	// again. Kept for existing callers
 	// +optional
 	// +default=""
 	cacheBuster string,
@@ -266,6 +265,11 @@ func (m *Vm) BakeLocal(
 		return nil, fmt.Errorf("marshal stage outputs: %w", err)
 	}
 	terraformDirResult = terraformDirResult.WithNewFile("outputs.json", string(stageOutputsBytes))
+
+	// NOTHING TO CONFIGURE, the ansible module refuses an empty list
+	if strings.Trim(ansiblePlaybooks, ", ") == "" {
+		return terraformDirResult, nil
+	}
 
 	// SLEEP BEFORE ANSIBLE (GIVE MACHINES TIME TO BE READY)
 	time.Sleep(time.Duration(ansibleWaitTimeout) * time.Second)

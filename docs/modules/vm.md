@@ -9,7 +9,6 @@ Terraform + Ansible workflows with SOPS/Vault integration, profile-based local a
 - SOPS-encrypted secrets support
 - HashiCorp Vault integration
 - Profile-based workflow configuration
-- T-shirt size VM configurations
 
 ## Usage
 
@@ -46,9 +45,9 @@ dagger call -m vm execute-ansible \
   --playbooks tests/vm/ansible/vault-test.yaml \
   --requirements tests/vm/ansible/requirements.yaml \
   --inventory tests/vm/ansible/inventory \
-  --vaultAppRoleID env://VAULT_ROLE_ID \
-  --vaultSecretID env://VAULT_SECRET_ID \
-  --vaultURL env://VAULT_ADDR \
+  --vault-app-role-id env://VAULT_ROLE_ID \
+  --vault-secret-id env://VAULT_SECRET_ID \
+  --vault-url env://VAULT_ADDR \
   -vv --progress plain
 ```
 
@@ -114,7 +113,7 @@ Run with profile:
 ```bash
 dagger call -m vm bake-local-by-profile \
   --src ./ \
-  --profile vm.yaml \
+  --profile-file vm.yaml \
   --vault-secret-id env://VAULT_SECRET_ID \
   --vault-role-id env://VAULT_ROLE_ID \
   --ansible-user env://ANSIBLE_USER \
@@ -201,7 +200,7 @@ dagger call -m vm execute-terraform \
 ### Decrypt SOPS File
 
 ```bash
-dagger call -m vm decrypt-sops \
+dagger call -m secrets decrypt \
   --sops-key=env://SOPS_AGE_KEY \
   --encrypted-file tests/vm/terraform.tfvars.enc.json
 ```
@@ -212,15 +211,6 @@ dagger call -m vm decrypt-sops \
 dagger call -m vm output-terraform-run \
   --terraform-dir=~/tmp/dagger/tests/terraform/ \
   --progress plain -vv
-```
-
-### Get T-Shirt Size
-
-```bash
-dagger call -m vm tshirt-size \
-  --config-file=tests/vm/config/vm-tshirt-sizes.yaml \
-  --size=medium \
-  -vv --progress plain
 ```
 
 ## Parameters
@@ -235,8 +225,8 @@ dagger call -m vm tshirt-size \
 | `--ssh-password` | SSH password |
 | `--requirements` | Path to requirements file |
 | `--inventory` | Path to inventory file |
-| `--inventoryType` | Inventory type (default, cluster) |
-| `--parameters` | Additional Ansible parameters |
+| `--inventory-type` | Inventory type (simple, cluster) |
+| `--parameters` | Additional Ansible parameters, comma-separated `key=value` |
 
 ### bake-local
 

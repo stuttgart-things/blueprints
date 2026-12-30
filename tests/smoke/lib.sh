@@ -88,9 +88,10 @@ age_keys() {
   export KEY PUB OTHER_PUB
 }
 
-# encrypt <plain file> <encrypted file> encrypts a YAML file for PUB.
+# encrypt <plain file> <encrypted file> [args...] encrypts a file for PUB, YAML
+# unless --file-extension says otherwise.
 encrypt() {
-  dagger api call -m ./secrets --progress plain encrypt-file --age-public-key env://PUB --plaintext-file "$1" \
+  dagger api call -m ./secrets --progress plain encrypt-file --age-public-key env://PUB --plaintext-file "$1" "${@:3}" \
     >"$2" 2>"${tmp}/encrypt.log" || failed "encrypt" "$(cat "${tmp}/encrypt.log")"
 }
 

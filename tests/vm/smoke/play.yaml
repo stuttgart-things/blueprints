@@ -1,0 +1,23 @@
+---
+# Runs in the container of Ansible itself, so it needs no machine.
+- name: Smoke test
+  hosts: all
+  connection: local
+  gather_facts: false
+  tasks:
+    - name: The parameters arrive with their types
+      ansible.builtin.assert:
+        that:
+          - answer == 42
+          - nested.list | default([]) | length == list_length | default(0)
+
+    - name: The secrets of the caller arrive
+      ansible.builtin.assert:
+        that: lookup('env', 'SMOKE_SECRET') == expected_secret
+      when: expected_secret is defined
+
+    - name: Write the file to export
+      ansible.builtin.copy:
+        content: "answer: {{ answer }}\nuser: {{ lookup('env', 'ANSIBLE_USER') }}\n"
+        dest: /tmp/export.yaml
+        mode: "0600"

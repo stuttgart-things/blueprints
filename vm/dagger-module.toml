@@ -1,0 +1,34 @@
+name = "vm"
+engineVersion = "v0.21.9"
+disableDefaultFunctionCaching = true
+
+[runtime]
+source = "go"
+
+[[dependencies]]
+name = "ansible"
+source = "github.com/stuttgart-things/dagger/ansible@v1.0.0"
+
+[[dependencies]]
+name = "configuration"
+source = "../configuration"
+
+[[dependencies]]
+name = "git"
+source = "github.com/stuttgart-things/dagger/git@v1.0.0"
+
+[[dependencies]]
+name = "kcl"
+source = "github.com/stuttgart-things/dagger/kcl@v1.0.0"
+
+[[dependencies]]
+name = "kubernetes"
+source = "github.com/stuttgart-things/dagger/kubernetes@v1.0.0"
+
+[[dependencies]]
+name = "secrets"
+source = "../secrets"
+
+[[dependencies]]
+name = "terraform"
+source = "github.com/stuttgart-things/dagger/terraform@v1.0.0"

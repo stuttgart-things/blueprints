@@ -237,6 +237,11 @@ The connection to the server 127.0.0.1:6443 was refused - did you specify the ri
 			wantFatal: true,
 		},
 		{
+			name:      "kubeconfig without credentials",
+			out:       `Please enter Username: error: EOF`,
+			wantFatal: true,
+		},
+		{
 			// Fail-open: an unfamiliar message costs a wait, not a false
 			// failure.
 			name: "an unrecognised message stays retryable",

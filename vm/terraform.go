@@ -14,6 +14,10 @@ import (
 // terraform working directory after execution. This is the canonical Terraform
 // execution entry point — the configuration module previously hosted a
 // duplicate (`TerraformApply`) which has been removed.
+//
+// Terraform runs on every call, also with the same input.
+//
+// +cache="session"
 func (m *Vm) ExecuteTerraform(
 	ctx context.Context,
 	// Directory containing terraform configurations
@@ -238,6 +242,8 @@ func (m *Vm) ExecuteTerraform(
 
 // OutputTerraformRun runs `terraform output --json` against an already-applied
 // terraform directory. Supports AWS S3/MinIO and Kubernetes state backends.
+//
+// +cache="never"
 func (m *Vm) OutputTerraformRun(
 	ctx context.Context,
 	// Directory containing terraform state (output of ExecuteTerraform)
@@ -292,6 +298,8 @@ func (m *Vm) OutputTerraformRun(
 
 // OutputTerraformRunWithCreds is a back-compat alias for OutputTerraformRun
 // limited to the AWS credentials path.
+//
+// +cache="never"
 func (m *Vm) OutputTerraformRunWithCreds(
 	ctx context.Context,
 	terraformDir *dagger.Directory,

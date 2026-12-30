@@ -1,0 +1,7 @@
+---
+releases:
+  - name: smoke
+    namespace: default
+    chart: ./chart
+    values:
+      - domain: {{ .StateValues | get "domain" "" | quote }}

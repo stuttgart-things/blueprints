@@ -39,9 +39,9 @@ func (m *HelmBlueprint) DeployHelmfile(
 	stateValues string,
 ) error {
 
-	return dag.HelmUpstream().HelmfileOperation(
+	return dag.Helm().HelmfileOperation(
 		ctx,
-		dagger.HelmUpstreamHelmfileOperationOpts{
+		dagger.HelmHelmfileOperationOpts{
 			Src:                  src,
 			HelmfileRef:          HelmfileRef,
 			Operation:            operation,

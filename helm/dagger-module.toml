@@ -1,0 +1,9 @@
+name = "helm-blueprint"
+engineVersion = "v0.21.9"
+
+[runtime]
+source = "go"
+
+[[dependencies]]
+name = "helm"
+source = "github.com/stuttgart-things/dagger/helm@v1.0.0"

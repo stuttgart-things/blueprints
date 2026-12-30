@@ -71,8 +71,14 @@ export --path=tests/presentations/example-site/home \
 
 ```bash
 dagger call -m presentations serve \
---config=tests/presentations/example-site/hugo.toml \
 --content=tests/presentations/example-site \
 --port=4146 \
 up --progress plain
+```
+
+`serve` uses a pinned version of Hugo. It no longer accepts `languageCode`, so
+rename the key in the `hugo.toml` of an existing presentation:
+
+```toml
+locale = "en-us"   # was: languageCode = "en-us"
 ```

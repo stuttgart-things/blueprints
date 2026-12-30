@@ -6,6 +6,11 @@ import (
 	"strings"
 )
 
+// ApplyManifests applies manifests from files and URLs.
+//
+// Never cached, because a cached call would not change the cluster.
+//
+// +cache="never"
 func (m *KubernetesDeployment) ApplyManifests(
 	ctx context.Context,
 	// +optional

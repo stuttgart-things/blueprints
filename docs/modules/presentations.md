@@ -39,7 +39,6 @@ Start local development server:
 
 ```bash
 dagger call -m presentations serve \
-  --config=tests/presentations/example-site/hugo.toml \
   --content=tests/presentations/example-site \
   --port=4146 \
   up --progress plain
@@ -103,6 +102,5 @@ slides:
 
 | Parameter | Description |
 |-----------|-------------|
-| `--config` | Path to Hugo config file |
 | `--content` | Content directory |
 | `--port` | Port to serve on |

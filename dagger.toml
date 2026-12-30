@@ -10,3 +10,11 @@ name = "helm-blueprint"
 clients = [
   "github.com/stuttgart-things/dagger/helm@v1.0.0",
 ]
+
+[sdks.go.scopes.secrets]
+clients = ["github.com/stuttgart-things/dagger/sops@v1.0.0", "github.com/stuttgart-things/dagger/templating@v1.0.0"]
+is-module = true
+
+[sdks.go.scopes."secrets/tests"]
+clients = ["./secrets"]
+is-module = true

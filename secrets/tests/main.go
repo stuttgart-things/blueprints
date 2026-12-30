@@ -495,12 +495,13 @@ func diff(ctx context.Context, a, b *dagger.Directory) ([]string, error) {
 
 // ageKey generates a key pair with age-keygen; the nonce keeps two calls
 // from being served the same cached key.
+// Classic keys: the default of age 1.4 is post-quantum, which the module refuses.
 func ageKey(ctx context.Context, name string) (*dagger.Secret, string, error) {
 	content, err := dag.Container().
 		From(toolImage).
 		WithExec([]string{"apk", "add", "--no-cache", "age"}).
 		WithEnvVariable("CACHEBUST", nonce()).
-		WithExec([]string{"age-keygen", "-o", "/key.txt"}).
+		WithExec([]string{"age-keygen", "-pq=false", "-o", "/key.txt"}).
 		File("/key.txt").
 		Contents(ctx)
 	if err != nil {

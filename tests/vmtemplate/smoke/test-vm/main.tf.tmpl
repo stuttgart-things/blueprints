@@ -1,0 +1,36 @@
+# Creates nothing real. The machine is the container that Ansible runs in, see
+# play.yaml.tmpl.
+terraform {
+  required_providers {
+    null = {
+      source  = "hashicorp/null"
+      version = "~> 3.0"
+    }
+  }
+}
+
+variable "vault_addr" {
+  type = string
+}
+
+variable "vm_name" {
+  type = string
+}
+
+variable "vsphere_vm_template" {
+  type = string
+  validation {
+    condition     = var.vsphere_vm_template == "Null"
+    error_message = "The name of the built template did not arrive."
+  }
+}
+
+resource "null_resource" "vm" {
+  triggers = {
+    os = "{{ .osName }}"
+  }
+}
+
+output "ip" {
+  value = ["127.0.0.1"]
+}

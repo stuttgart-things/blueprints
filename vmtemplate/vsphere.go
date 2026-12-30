@@ -3,9 +3,17 @@ package main
 import (
 	"context"
 	"dagger/vmtemplate/internal/dagger"
+	"errors"
 	"fmt"
 )
 
+// RunVsphereWorkflow renders the configuration of Packer and builds a template
+// with it. On request it tests the template with a VM and makes it the new golden
+// one. Returns the name of the template.
+//
+// With initOnly it ends before the build.
+//
+// +cache="never"
 func (m *Vmtemplate) RunVsphereWorkflow(
 	ctx context.Context,
 	// The Packer configuration file name (after rendering, e.g., "vsphere-base-os.pkr.hcl")
@@ -102,6 +110,17 @@ func (m *Vmtemplate) RunVsphereWorkflow(
 	vcenterPassword *dagger.Secret,
 ) (string, error) {
 
+	// CHECK THE INPUT BEFORE A LONG BUILD
+	if testVm && (testVmTemplates == "" || testVmTemplatesDir == nil) {
+		return "", errors.New("testVm needs testVmTemplatesDir and testVmTemplates")
+	}
+	if promoteTemplate && goldenTemplateName == "" {
+		return "", errors.New("goldenTemplateName is required when promoteTemplate is enabled")
+	}
+	if promoteTemplate && (vcenter == nil || vcenterUsername == nil || vcenterPassword == nil) {
+		return "", errors.New("promoteTemplate needs vcenter, vcenterUsername and vcenterPassword")
+	}
+
 	// STEP 1: RENDER ALL TEMPLATES UPFRONT
 	fmt.Println("RENDERING PACKER BUILD CONFIG...")
 
@@ -117,7 +136,7 @@ func (m *Vmtemplate) RunVsphereWorkflow(
 
 	// RENDER TEST VM TEMPLATES IF TESTING IS ENABLED
 	var renderedTestVmDir *dagger.Directory
-	if testVm && testVmTemplates != "" && testVmTemplatesDir != nil {
+	if testVm {
 		fmt.Println("RENDERING TEST VM CONFIG...")
 
 		renderedTestVmDir, err = m.RenderBuildConfig(
@@ -148,18 +167,44 @@ func (m *Vmtemplate) RunVsphereWorkflow(
 		return "", fmt.Errorf("baking packer template failed: %w", err)
 	}
 
+	if initOnly {
+		return "", nil
+	}
+
 	fmt.Println("VM Template Name:", vmTemplateName)
+
+	// Without a name, the promotion would rename the golden template and then have
+	// nothing to replace it with.
+	if vmTemplateName == "" && (testVm || promoteTemplate) {
+		return "", errors.New("found no template name in the log of Packer, cannot test or promote it")
+	}
 
 	// STEP 3: OPTIONAL TEST VM VALIDATION
 	if testVm {
 		fmt.Println("STARTING TEST VM VALIDATION...")
 
-		testTfDir := renderedTestVmDir
 		testVmVariables := "vault_addr=" + vaultAddr + ",vm_name=testvm-dagger,vsphere_vm_template=" + vmTemplateName
+
+		// The vm module calls the inventory without groups "default".
+		inventoryLayout := ansibleInventoryType
+		if inventoryLayout == "simple" {
+			inventoryLayout = "default"
+		}
+
+		destroy := func(dir *dagger.Directory) error {
+			_, err := dag.VM().ExecuteTerraform(dir, dagger.VMExecuteTerraformOpts{
+				Operation:     "destroy",
+				Variables:     testVmVariables,
+				VaultRoleID:   vaultRoleID,
+				VaultSecretID: vaultSecretID,
+				VaultToken:    vaultToken,
+			}).Sync(ctx)
+			return err
+		}
 
 		// CREATE TEST VM + RUN ANSIBLE TESTS VIA VM MODULE
 		testResultDir := dag.VM().BakeLocal(
-			testTfDir,
+			renderedTestVmDir,
 			dagger.VMBakeLocalOpts{
 				Operation:               "apply",
 				Variables:               testVmVariables,
@@ -171,45 +216,26 @@ func (m *Vmtemplate) RunVsphereWorkflow(
 				AnsibleUser:             sshUser,
 				AnsiblePassword:         sshPassword,
 				AnsibleParameters:       ansibleParameters,
-				AnsibleInventoryType:    ansibleInventoryType,
+				AnsibleInventoryType:    inventoryLayout,
 				AnsibleWaitTimeout:      ansibleWaitTimeout,
 				InventoryType:           ansibleInventoryType,
 			},
 		)
 
 		// SYNC TO EXECUTE AND CHECK FOR ERRORS
-		testResultDir, testErr := testResultDir.Sync(ctx)
-
+		testedDir, testErr := testResultDir.Sync(ctx)
 		if testErr != nil {
+			// The directory with a local state is lost with the failed call, so
+			// this only finds the VM in a remote state.
 			fmt.Println("TEST VM VALIDATION FAILED, DESTROYING TEST VM...")
-			destroyDir := dag.VM().ExecuteTerraform(
-				testResultDir,
-				dagger.VMExecuteTerraformOpts{
-					Operation:     "destroy",
-					Variables:     testVmVariables,
-					VaultRoleID:   vaultRoleID,
-					VaultSecretID: vaultSecretID,
-					VaultToken:    vaultToken,
-				},
-			)
-			_, _ = destroyDir.Sync(ctx)
+			if destroyErr := destroy(renderedTestVmDir); destroyErr != nil {
+				return vmTemplateName, fmt.Errorf("test VM validation failed: %w\ntest VM destroy failed too, delete it by hand: %w", testErr, destroyErr)
+			}
 			return vmTemplateName, fmt.Errorf("test VM validation failed: %w", testErr)
 		}
 
 		fmt.Println("TEST VM VALIDATION PASSED, DESTROYING TEST VM...")
-
-		destroyDir := dag.VM().ExecuteTerraform(
-			testResultDir,
-			dagger.VMExecuteTerraformOpts{
-				Operation:     "destroy",
-				Variables:     testVmVariables,
-				VaultRoleID:   vaultRoleID,
-				VaultSecretID: vaultSecretID,
-				VaultToken:    vaultToken,
-			},
-		)
-
-		if _, destroyErr := destroyDir.Sync(ctx); destroyErr != nil {
+		if destroyErr := destroy(testedDir); destroyErr != nil {
 			return vmTemplateName, fmt.Errorf("test VM destroy failed: %w", destroyErr)
 		}
 
@@ -218,10 +244,6 @@ func (m *Vmtemplate) RunVsphereWorkflow(
 
 	// STEP 4: OPTIONAL GOLDEN IMAGE PROMOTION
 	if promoteTemplate {
-		if goldenTemplateName == "" {
-			return vmTemplateName, fmt.Errorf("goldenTemplateName is required when promoteTemplate is enabled")
-		}
-
 		fmt.Println("STARTING GOLDEN IMAGE PROMOTION...")
 
 		oldTemplateName := goldenTemplateName + "-old"

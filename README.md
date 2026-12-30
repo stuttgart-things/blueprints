@@ -63,7 +63,7 @@ dagger call -m repository-linting analyze-report --report-file /tmp/all-findings
 - VM (bake locally with Terraform/Ansible):
 	- `dagger call -m vm bake-local --terraform-dir ~/projects/terraform/vms/sthings-runner/ --operation apply -vv`
 - VM-Template (Packer workflow):
-	- `dagger call -m vmtemplate run-vsphere-workflow --git-repository ~/projects/stuttgart-things/stuttgart-things --git-workdir packer/builds/ubuntu24-labda-vsphere -vv`
+	- `dagger call -m vmtemplate run-vsphere-workflow --packer-templates-dir packer/templates/ubuntu --packer-templates "vsphere-base-os.pkr.hcl.tmpl,user-data.tmpl" --build-dir packer/builds/ubuntu25-labul-vsphere-base-os --env-dir packer/environments --variables-files "labul-vsphere-v2.yaml,build-vars.yaml" --packer-config vsphere-base-os.pkr.hcl -vv`
 - Presentations (initialize):
 	- `dagger call -m presentations init --name backstage export --path=/tmp/presentation`
 

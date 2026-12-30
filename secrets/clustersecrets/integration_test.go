@@ -46,7 +46,7 @@ func run(t *testing.T, env []string, args ...string) (string, error) {
 func keygen(t *testing.T, dir, name string) (pub, keyFile string) {
 	t.Helper()
 	keyFile = filepath.Join(dir, name+".key")
-	if out, err := run(t, nil, "age-keygen", "-o", keyFile); err != nil {
+	if out, err := run(t, nil, "age-keygen", "-pq=false", "-o", keyFile); err != nil {
 		t.Fatalf("age-keygen: %v\n%s", err, out)
 	}
 	content, _ := os.ReadFile(keyFile)

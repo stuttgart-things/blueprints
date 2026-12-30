@@ -186,8 +186,8 @@ tasks:
     desc: Example CLI run of generate-cluster-secrets on the test profiles (edge cluster, no Vault; needs age-keygen + sops)
     cmds:
       - rm -rf {{ .WORK }} && mkdir -p {{ .WORK }}/refs/secrets
-      - age-keygen -o {{ .WORK }}/master.txt 2>/dev/null
-      - age-keygen -o {{ .WORK }}/escrow.txt 2>/dev/null
+      - age-keygen -pq=false -o {{ .WORK }}/master.txt 2>/dev/null || age-keygen -o {{ .WORK }}/master.txt 2>/dev/null
+      - age-keygen -pq=false -o {{ .WORK }}/escrow.txt 2>/dev/null || age-keygen -o {{ .WORK }}/escrow.txt 2>/dev/null
       - |
         # central store, encrypted for the master key only
         printf 'accessKey: AKIA-example\nsecretKey: secret-from-central-sops\n' > {{ .WORK }}/minio.yaml

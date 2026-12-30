@@ -148,6 +148,10 @@ Unknown fields fail the run, so a typo like `genrate:` cannot silently drop a ke
 | escrow (`--escrow-recipients`) | offline / hardware key | everything – break-glass and re-keying |
 | cluster (generated) | the cluster (`flux-system/sops-age`) | its own `secrets/` only |
 
+Master and escrow have to be classic keys (`age1…`, `AGE-SECRET-KEY-1…`). Since
+version 1.4, `age-keygen` makes post-quantum keys (`age1pq1…`), which this module
+refuses: use `age-keygen -pq=false`.
+
 The cluster key lives in Git, encrypted for master + escrow, so no external
 store is needed to rebuild a cluster. The cluster cannot read its own key
 file nor the central store.

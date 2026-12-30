@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"regexp"
 	"strings"
 	"sync"
 
@@ -17,6 +18,8 @@ type linterResult struct {
 	content string
 }
 
+// ValidateMultipleTechnologies runs the enabled linters and merges their reports. It
+// fails if one of them cannot run, or for findings, see failOn.
 func (m *RepositoryLinting) ValidateMultipleTechnologies(
 	ctx context.Context,
 	// +optional
@@ -120,7 +123,10 @@ rules:
 	if enableYaml {
 		g.Go(func() error {
 			report := m.LintYAML(ctx, yamlConfigPath, yamlOutputFile, srcWithConfigs)
-			content, _ := report.Contents(ctx)
+			content, err := report.Contents(ctx)
+			if err != nil {
+				return fmt.Errorf("yaml linting: %w", err)
+			}
 			mu.Lock()
 			results["yaml"] = linterResult{name: "YAML Linting", content: content}
 			mu.Unlock()
@@ -131,7 +137,10 @@ rules:
 	if enableMarkdown {
 		g.Go(func() error {
 			report := m.LintMarkdown(ctx, markdownConfigPath, markdownOutputFile, srcWithConfigs)
-			content, _ := report.Contents(ctx)
+			content, err := report.Contents(ctx)
+			if err != nil {
+				return fmt.Errorf("markdown linting: %w", err)
+			}
 			mu.Lock()
 			results["markdown"] = linterResult{name: "Markdown Linting", content: content}
 			mu.Unlock()
@@ -142,7 +151,10 @@ rules:
 	if enablePreCommit {
 		g.Go(func() error {
 			report := m.RunPreCommit(ctx, preCommitConfigPath, preCommitOutputFile, skipHooks, srcWithConfigs)
-			content, _ := report.Contents(ctx)
+			content, err := report.Contents(ctx)
+			if err != nil {
+				return fmt.Errorf("pre-commit: %w", err)
+			}
 			mu.Lock()
 			results["precommit"] = linterResult{name: "Pre-Commit", content: content}
 			mu.Unlock()
@@ -153,7 +165,10 @@ rules:
 	if enableSecrets {
 		g.Go(func() error {
 			report := m.ScanSecrets(ctx, secretsOutputFile, secretsExcludeFiles, srcWithConfigs)
-			content, _ := report.Contents(ctx)
+			content, err := report.Contents(ctx)
+			if err != nil {
+				return fmt.Errorf("secrets scan: %w", err)
+			}
 			mu.Lock()
 			results["secrets"] = linterResult{name: "Secrets Scan", content: content} // pragma: allowlist secret
 			mu.Unlock()
@@ -207,7 +222,7 @@ func evaluateFailCondition(failOn string, results map[string]linterResult, order
 		var failedLinters []string
 		for _, key := range order {
 			if r, ok := results[key]; ok {
-				if hasFindings(r.content) {
+				if hasFindings(key, r.content) {
 					failedLinters = append(failedLinters, key)
 				}
 			}
@@ -218,7 +233,7 @@ func evaluateFailCondition(failOn string, results map[string]linterResult, order
 
 	case "yaml", "markdown", "precommit", "secrets":
 		if r, ok := results[failOn]; ok {
-			if hasFindings(r.content) {
+			if hasFindings(failOn, r.content) {
 				return fmt.Errorf("linter %q produced findings (failOn=%s)\n\n%s", r.name, failOn, formatFindings(results, []string{failOn}))
 			}
 		}
@@ -267,7 +282,15 @@ func formatFindings(results map[string]linterResult, keys []string) string {
 	return strings.Join(sections, "\n\n")
 }
 
-func hasFindings(content string) bool {
+// hookFailed is how pre-commit marks a failed hook.
+var hookFailed = regexp.MustCompile(`(?m)\.Failed$`)
+
+func hasFindings(linterKey, content string) bool {
+	// pre-commit also lists the hooks that passed.
+	if linterKey == "precommit" {
+		return hookFailed.MatchString(content)
+	}
+
 	trimmed := strings.TrimSpace(content)
 	if trimmed == "" {
 		return false
@@ -290,7 +313,7 @@ func hasFindings(content string) bool {
 // For yamllint, it parses severity markers from the output (e.g. [error], [warning]).
 // For all other linters, any non-empty finding is treated as error-level.
 func hasSeverityFindings(linterKey string, content string, level string) bool {
-	if !hasFindings(content) {
+	if !hasFindings(linterKey, content) {
 		return false
 	}
 

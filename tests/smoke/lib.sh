@@ -10,7 +10,11 @@ set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
 tmp=$(mktemp -d)
-cleanup() { rm -rf "${tmp}"; }
+containers=()
+cleanup() {
+  [ ${#containers[@]} -eq 0 ] || docker rm -fv "${containers[@]}" >/dev/null
+  rm -rf "${tmp}"
+}
 trap cleanup EXIT
 
 failed() {
@@ -28,6 +32,21 @@ check() {
   else
     echo "ok: ${description}"
   fi
+}
+
+# start <docker run args...> starts a container on the Docker bridge, which the
+# Dagger engine reaches, and sets ip to its address.
+start() {
+  containers+=("$(docker run -d "$@")")
+  # shellcheck disable=SC2034
+  ip=$(docker inspect "${containers[-1]}" --format '{{.NetworkSettings.Networks.bridge.IPAddress}}')
+}
+
+# start_model starts a fake model, so the AI functions need no API key. This says
+# nothing about the quality of real replies.
+start_model() {
+  start -v "${PWD}/tests/llm:/llm:ro" python:3.14-alpine python /llm/fake.py
+  export OPENAI_BASE_URL="http://${ip}:8080/v1" OPENAI_API_KEY=unused # pragma: allowlist secret
 }
 
 finish() {

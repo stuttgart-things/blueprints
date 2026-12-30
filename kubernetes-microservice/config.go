@@ -8,13 +8,17 @@ import (
 	"strings"
 )
 
+// Config asks a model which resources of the cluster answer a question, reads them
+// and returns the answer.
+//
+// +cache="session"
 func (m *KubernetesMicroservice) Config(
 	ctx context.Context,
 	// The scope/prompt that defines what cluster information to gather
 	promptScope string,
 	kubeConfig *dagger.Secret,
 	// +optional
-	// +default="claude-3-5-sonnet-20241022"
+	// +default="claude-sonnet-5-6"
 	model string,
 	// +optional
 	namespace string,

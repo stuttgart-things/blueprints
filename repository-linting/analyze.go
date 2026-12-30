@@ -6,6 +6,8 @@ import (
 )
 
 // ANALYZE A LINTING REPORT FILE WITH AI AND CREATE A GITHUB ISSUE
+//
+// +cache="never"
 func (m *RepositoryLinting) AnalyzeReportAndCreateIssue(
 	ctx context.Context,
 	reportFile *dagger.File,
@@ -64,6 +66,8 @@ func (m *RepositoryLinting) AnalyzeReportAndCreateIssue(
 }
 
 // ANALYZE A LINTING REPORT FILE WITH AI AND RETURN A TEXT FILE WITH THE ANALYSIS
+//
+// +cache="session"
 func (m *RepositoryLinting) AnalyzeReport(
 	ctx context.Context,
 	reportFile *dagger.File,

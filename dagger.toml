@@ -38,3 +38,11 @@ is-module = true
 [sdks.go.scopes.presentations]
 clients = ["github.com/stuttgart-things/dagger/hugo@v1.0.0", "github.com/stuttgart-things/dagger/templating@v1.0.0"]
 is-module = true
+
+[sdks.go.scopes.repository-linting]
+clients = ["github.com/stuttgart-things/dagger/git@v1.0.0", "github.com/stuttgart-things/dagger/linting@v1.0.0"]
+is-module = true
+
+[sdks.go.scopes.kubernetes-microservice]
+clients = ["github.com/stuttgart-things/dagger/crane@v1.0.0", "github.com/stuttgart-things/dagger/docker@v1.0.0", "github.com/stuttgart-things/dagger/kubernetes@v1.0.0", "github.com/stuttgart-things/dagger/trivy@v1.0.0"]
+is-module = true

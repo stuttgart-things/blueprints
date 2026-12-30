@@ -5,6 +5,9 @@ import (
 	"dagger/kubernetes-microservice/internal/dagger"
 )
 
+// StageImage copies an image to another registry or tag.
+//
+// +cache="never"
 func (m *KubernetesMicroservice) StageImage(
 	ctx context.Context,
 	source string,

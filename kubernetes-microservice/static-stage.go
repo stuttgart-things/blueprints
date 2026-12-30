@@ -27,6 +27,9 @@ type StaticStageReport struct {
 	TotalDuration string `json:"totalDuration"`
 }
 
+// RunStaticStage lints the Dockerfile, scans the source and returns a report.
+//
+// +cache="session"
 func (m *KubernetesMicroservice) RunStaticStage(
 	ctx context.Context,
 	// the src directory
@@ -40,8 +43,9 @@ func (m *KubernetesMicroservice) RunStaticStage(
 	// +optional
 	// +default="HIGH,CRITICAL"
 	severity string,
+	// renovate: datasource=docker depName=ghcr.io/aquasecurity/trivy
 	// +optional
-	// +default="0.64.1"
+	// +default="0.77.0"
 	trivyVersion string,
 	// The failure threshold
 	// +optional

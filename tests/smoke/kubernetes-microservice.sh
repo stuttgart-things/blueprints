@@ -1,41 +1,32 @@
 #!/usr/bin/env bash
-# Smoke test for the AI functions of kubernetes-microservice. The model is a fake in a
-# container on the Docker bridge, which the Dagger engine reaches. So it needs no
-# API key, and says nothing about the quality of real replies.
-set -euo pipefail
-
-cd "$(git rev-parse --show-toplevel)"
-
+# Smoke test for the kubernetes-microservice module. Images are only pushed to a
+# registry that the test starts itself.
 MODULE=kubernetes-microservice
-tmp=$(mktemp -d)
-model=
-cleanup() {
-  [ -z "${model}" ] || docker rm -f "${model}" >/dev/null
-  rm -rf "${tmp}"
-}
-trap cleanup EXIT
+# shellcheck source=tests/smoke/lib.sh
+. "$(dirname "$0")/lib.sh"
 
-model=$(docker run -d -v "${PWD}/tests/llm:/llm:ro" python:3.14-alpine python /llm/fake.py)
-ip=$(docker inspect "${model}" --format '{{.NetworkSettings.Networks.bridge.IPAddress}}')
-export OPENAI_BASE_URL="http://${ip}:8080/v1" OPENAI_API_KEY=unused # pragma: allowlist secret
-
-# check <description> <pass|fail> <needle> <function and args...>
-check() {
-  local description=$1 want=$2 needle=$3 out got=pass
-  shift 3
-  out=$(dagger api call -m "./${MODULE}" --progress plain "$@" 2>&1) || got=fail
-  if [[ "${got}" != "${want}" || "${out}" != *"${needle}"* ]]; then
-    printf 'FAIL: %s: %s, expected %s with %s\n%s\n' "${description}" "${got}" "${want}" "${needle}" "${out}"
-    exit 1
-  fi
-  echo "ok: ${description}"
-}
+src=tests/kubernetes-microservice
 
 # There is no cluster, so the query fails. The model has to hear about it.
-echo 'releases: []' >"${tmp}/helmfile.yaml"
+start_model
+mkdir "${tmp}/helmfile"
+echo 'releases: []' >"${tmp}/helmfile/helmfile.yaml"
 echo 'apiVersion: v1' >"${tmp}/kubeconfig"
 check "analyze-helmfile plans, queries and analyzes" pass \
   "ANALYSIS of SCOPE: check nodes, ## Context file, was refused" \
-  analyze-helmfile --src "${tmp}" --kube-config "file://${tmp}/kubeconfig" --model gpt-test contents
+  analyze-helmfile --src "${tmp}/helmfile" --kube-config "file://${tmp}/kubeconfig" --model gpt-test contents
 
-echo "all checks passed"
+start registry:3
+check "stage-image copies an image" pass "/smoke:1@sha256:" \
+  stage-image --source alpine:3.23 --target "${ip}:5000/smoke:1" --insecure &
+check "scan-image returns the report" pass '"ArtifactName": "alpine:3.23"' \
+  scan-image --image-ref alpine:3.23 contents &
+wait
+
+check "run-static-stage lints and scans" pass '"totalDuration"' \
+  run-static-stage --src "${src}" contents &
+printf 'FROM alpine\nRUN cd /tmp\n' >"${tmp}/helmfile/Dockerfile"
+check "lint-dockerfile passes the threshold on" fail "DL3006" \
+  lint-dockerfile --src "${tmp}/helmfile" --threshold info &
+
+finish

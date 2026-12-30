@@ -1,0 +1,14 @@
+name = "repository-linting"
+engineVersion = "v0.21.9"
+disableDefaultFunctionCaching = true
+
+[runtime]
+source = "go"
+
+[[dependencies]]
+name = "git"
+source = "github.com/stuttgart-things/dagger/git@v1.0.0"
+
+[[dependencies]]
+name = "linting"
+source = "github.com/stuttgart-things/dagger/linting@v1.0.0"

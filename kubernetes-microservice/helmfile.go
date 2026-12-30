@@ -8,6 +8,8 @@ import (
 
 // AnalyzeHelmfile reads a helmfile and uses AI to analyze what cluster resources it references,
 // then queries those resources and provides validation/recommendations
+//
+// +cache="session"
 func (m *KubernetesMicroservice) AnalyzeHelmfile(
 	ctx context.Context,
 	// The helmfile directory to analyze
@@ -19,7 +21,7 @@ func (m *KubernetesMicroservice) AnalyzeHelmfile(
 	// Kubeconfig for cluster queries
 	kubeConfig *dagger.Secret,
 	// +optional
-	// +default="claude-3-5-sonnet-20241022"
+	// +default="claude-sonnet-5-6"
 	model string,
 	// +optional
 	// +default="helmfile-analysis.yaml"

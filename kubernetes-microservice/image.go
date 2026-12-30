@@ -3,8 +3,12 @@ package main
 import (
 	"context"
 	"dagger/kubernetes-microservice/internal/dagger"
+	"strings"
 )
 
+// BakeImage builds and pushes an image.
+//
+// +cache="never"
 func (m *KubernetesMicroservice) BakeImage(
 	ctx context.Context,
 	// The source directory
@@ -47,6 +51,8 @@ func (m *KubernetesMicroservice) BakeImage(
 }
 
 // BakeAndScanImage builds, pushes, and scans an image, returning the scan result file
+//
+// +cache="session"
 func (m *KubernetesMicroservice) BakeAndScanImage(
 	ctx context.Context,
 	// The source directory
@@ -75,8 +81,9 @@ func (m *KubernetesMicroservice) BakeAndScanImage(
 	// +default="HIGH,CRITICAL"
 	scanSeverity string,
 	// Trivy version to use for scanning
+	// renovate: datasource=docker depName=ghcr.io/aquasecurity/trivy
 	// +optional
-	// +default="0.64.1"
+	// +default="0.77.0"
 	trivyVersion string,
 ) (*dagger.File, error) {
 	_, err := m.BakeImage(
@@ -96,7 +103,8 @@ func (m *KubernetesMicroservice) BakeAndScanImage(
 	}
 
 	// Construct image reference directly since BuildAndPush returns a formatted message
-	imageRef := registryURL + "/" + repositoryName + ":" + tag
+	// and replaces the "+" of a semantic version, which tags do not allow
+	imageRef := registryURL + "/" + repositoryName + ":" + strings.ReplaceAll(tag, "+", "-")
 
 	return m.ScanImage(
 		ctx,

@@ -46,3 +46,11 @@ is-module = true
 [sdks.go.scopes.kubernetes-microservice]
 clients = ["github.com/stuttgart-things/dagger/crane@v1.0.0", "github.com/stuttgart-things/dagger/docker@v1.0.0", "github.com/stuttgart-things/dagger/kubernetes@v1.0.0", "github.com/stuttgart-things/dagger/trivy@v1.0.0"]
 is-module = true
+
+[sdks.go.scopes.flux]
+clients = ["github.com/stuttgart-things/dagger/git@v1.0.0", "github.com/stuttgart-things/dagger/helm@v1.0.0", "github.com/stuttgart-things/dagger/kcl@v1.0.0", "github.com/stuttgart-things/dagger/kubernetes@v1.0.0", "./secrets"]
+is-module = true
+
+[sdks.go.scopes.argocd]
+clients = ["github.com/stuttgart-things/dagger/git@v1.0.0", "github.com/stuttgart-things/dagger/kcl@v1.0.0", "github.com/stuttgart-things/dagger/kubernetes@v1.0.0", "./secrets", "github.com/stuttgart-things/dagger/templating@v1.0.0"]
+is-module = true

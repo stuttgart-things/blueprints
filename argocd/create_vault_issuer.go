@@ -75,6 +75,8 @@ path "pki/sign/*" {
 // runs whenever it's ready — order-independent.
 //
 // Closes #162.
+//
+// +cache="never"
 func (m *Argocd) CreateVaultIssuer(
 	ctx context.Context,
 	// Target cluster name; used in the Vault token's display_name.
@@ -115,13 +117,8 @@ func (m *Argocd) CreateVaultIssuer(
 	// +default="8760h"
 	tokenTtl string,
 
-	// Arbitrary string mixed into the function-level cache key. Pass a
-	// timestamp (e.g. `date +%s%N`) from CI to force a fresh execution
-	// when the function's other args are deterministic but the side
-	// effects (Vault token mint, kubectl apply) must replay. Inner
-	// CACHE_BUSTER env vars on individual containers don't help here —
-	// Dagger short-circuits the whole function on input-hash match
-	// before any container in the body is instantiated.
+	// Not needed anymore, because the function is never cached. Kept for
+	// existing callers
 	// +optional
 	cacheBuster string,
 ) (string, error) {

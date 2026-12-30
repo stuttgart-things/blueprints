@@ -1,12 +1,17 @@
 package main
 
 import (
+	"errors"
 	"strconv"
-	"strings"
 	"time"
 
 	"dagger/flux/internal/dagger"
 )
+
+// kubectlImage brings kubectl, the same image as in the kubernetes module.
+//
+// renovate: datasource=docker depName=alpine/k8s
+const kubectlImage = "alpine/k8s:1.36.8"
 
 // clusterContainer returns a container with the kubeconfig mounted, for
 // anything that reads or changes the cluster (flux CLI, kubectl).
@@ -16,7 +21,7 @@ import (
 // and never reaches the cluster. A bootstrap against a rebuilt or emptied
 // cluster then reports every phase green and installs nothing (#182).
 //
-// The stamps only help if the function body runs at all: Dagger also caches
+// The stamp only helps if the function body runs at all: Dagger also caches
 // a module function call by its arguments. Every exported function that
 // reads or changes the cluster (or commits to git) is therefore marked
 // +cache="never".
@@ -35,21 +40,14 @@ func runStamp() string {
 	return strconv.FormatInt(time.Now().UnixNano(), 10)
 }
 
-// stampDir adds a run-stamp dot-file to a directory handed to another module
-// (helm's HelmfileOperation), so its cluster exec is not served from cache.
-// helmfile never reads the file. A nil src becomes a directory with only the
-// stamp, which helm mounts where it would otherwise create an empty one.
-func stampDir(src *dagger.Directory) *dagger.Directory {
-	if src == nil {
-		src = dag.Directory()
+// errorText returns an error with the output of the command that failed. The
+// error itself may only name the exit code.
+func errorText(err error) string {
+	var exec *dagger.ExecError
+	if errors.As(err, &exec) {
+		return err.Error() + "\n" + exec.Stdout + "\n" + exec.Stderr
 	}
-	return src.WithNewFile(".dagger-run-stamp", runStamp())
-}
-
-// stampManifest appends a comment line to a manifest handed to another module
-// (kubernetes' Kubectl apply), so each run applies a distinct file.
-func stampManifest(content string) string {
-	return strings.TrimRight(content, "\n") + "\n# flux bootstrap run: " + runStamp() + "\n"
+	return err.Error()
 }
 
 // parseTimeout parses a Go duration string (e.g. "5m", "300s") and returns the

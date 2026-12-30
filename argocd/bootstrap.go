@@ -13,6 +13,8 @@ import (
 // merge (--commit-to-git).
 //
 // Returns the rendered file so callers can also `export --path=...` it.
+//
+// +cache="session"
 func (m *Argocd) BootstrapClusterbookCluster(
 	ctx context.Context,
 
@@ -159,13 +161,8 @@ func (m *Argocd) BootstrapClusterbookCluster(
 
 	// --- Cache control ---
 
-	// Arbitrary string mixed into the function-level cache key. Pass a
-	// timestamp (e.g. `date +%s%N`) from CI to force a fresh execution
-	// when the function's other args are deterministic but the side
-	// effects (git push, kubectl apply) must replay. Inner CACHE_BUSTER
-	// env vars on individual containers don't help here — Dagger short-
-	// circuits the whole function on input-hash match before any
-	// container in the body is instantiated.
+	// Not needed anymore, because the function is not cached across calls.
+	// Kept for existing callers
 	// +optional
 	cacheBuster string,
 ) (*dagger.File, error) {
@@ -195,7 +192,7 @@ func (m *Argocd) BootstrapClusterbookCluster(
 	// Force the render pipeline to actually execute (KCL run) before any
 	// downstream git or apply step. Dagger evaluates *dagger.File lazily —
 	// without this Sync, KCL only fires when CommitConfig reads the file,
-	// which happens *after* CreateGithubBranch has already touched the
+	// which happens *after* CommitFiles has already touched the
 	// remote branch. A KCL failure at that point would leave the branch
 	// in a partially-mutated state with the scaffolder's commits already
 	// reset (see stuttgart-things/blueprints#156). Materializing here
@@ -286,15 +283,7 @@ func (m *Argocd) BootstrapClusterbookCluster(
 			return nil, fmt.Errorf("commit-to-git=true requires --git-token")
 		}
 
-		// Bundle cluster.yaml and (optionally) kubeconfig.yaml into a single
-		// directory and push them in ONE commit. Two back-to-back
-		// dag.Git().AddFileToGithubBranch calls collide because the second
-		// call's CloneGithub returns a Dagger-cached Directory that pre-dates
-		// the first push, so `git push` is rejected as non-fast-forward
-		// (`Updates were rejected because the remote contains work that you
-		// do not have locally`). One commit avoids the race entirely and is
-		// also the right shape for a Backstage-PR — both files appear in the
-		// same diff.
+		// One commit, so that both files are in the same diff of a pull request.
 		secretFileName := kubeconfigFileName // pragma: allowlist secret
 		if secretFileName == "" {
 			secretFileName = "kubeconfig.yaml" // pragma: allowlist secret

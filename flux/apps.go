@@ -57,7 +57,7 @@ const catalogProfiles = "*/platform/components/*/profile.yaml"
 //
 //	dagger call -m flux render-cluster-apps \
 //	  --cluster-apps clusters/labda/vsphere/cicd-test4/apps.yaml \
-//	  --master-age-key env:SOPS_AGE_KEY \
+//	  --master-age-key env://SOPS_AGE_KEY \
 //	  --existing-secrets secrets/clusters/labda/vsphere/cicd-test4 \
 //	  export --path out
 //

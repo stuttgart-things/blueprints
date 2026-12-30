@@ -22,17 +22,3 @@ func (m *RepositoryLinting) ScanSecrets(
 		},
 	)
 }
-
-// AutoFixSecrets uses AI to analyze detect-secrets findings and add pragma comments to flagged lines
-func (m *RepositoryLinting) AutoFixSecrets(
-	ctx context.Context,
-	// +optional
-	excludeFiles string,
-	src *dagger.Directory) *dagger.Directory {
-	return dag.Linting().AutoFixSecrets(
-		src,
-		dagger.LintingAutoFixSecretsOpts{
-			ExcludeFiles: excludeFiles,
-		},
-	)
-}

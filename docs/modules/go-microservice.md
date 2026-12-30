@@ -74,7 +74,7 @@ dagger call -m go-microservice run-build-stage \
   --ko-build=true \
   --bin-name demo \
   --ldflags "main.Version=1.2.5; main.Commit=abc1234; main.BuildTime=$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
-  --token=env:GITHUB_TOKEN \
+  --token=env://GITHUB_TOKEN \
   --ko-push=true \
   --ko-repo ghcr.io/stuttgart-things/test \
   --progress plain -vv \

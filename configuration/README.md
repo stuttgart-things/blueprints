@@ -13,7 +13,7 @@ render-flux-kustomization \
 dagger call -m configuration \
 render-flux-kustomization \
 --oci-source ghcr.io/stuttgart-things/kcl-flux-instance \
---token=env:GITHUB_TOKEN \
+--token=env://GITHUB_TOKEN \
 --branch-name=test \
 --create-branch=true \
 --commit-changes=true \
@@ -31,7 +31,7 @@ render-flux-kustomization \
 dagger call -m configuration vsphere-vm \
 --src ./ \
 --config-parameters "name=demo-infra1,count=4,ram=8192,template=sthings-u24,disk=64,cpu=8,firmware=bios,vm_folder=stuttgart-things/testing,datacenter=/LabUL,datastore=/LabUL/datastore/UL-ESX-SAS-02,resourcePool=/LabUL/host/Cluster-V6.5/Resources,network=/LabUL/network/LAB-10.31.103,useVault=false,vaultSecretPath=vsphere-labul" \
---token=env:GITHUB_TOKEN \
+--token=env://GITHUB_TOKEN \
 --repository "stuttgart-things/blueprints" \
 --branch-name test \
 --commit-message "Add vSphere VM configuration for demo-infra1 in LabUL" \
@@ -50,7 +50,7 @@ export --path=./demo-infra1
 dagger call -m configuration vsphere-vm \
 --src ./ \
 --config-parameters "name=demo-infra1,count=4,ram=8192,template=sthings-u24,disk=64,cpu=8,firmware=bios,vm_folder=stuttgart-things/testing,datacenter=/LabUL,datastore=/LabUL/datastore/UL-ESX-SAS-02,resourcePool=/LabUL/host/Cluster-V6.5/Resources,network=/LabUL/network/LAB-10.31.103,useVault=false,vaultSecretPath=vsphere-labul" \
---token=env:GITHUB_TOKEN \
+--token=env://GITHUB_TOKEN \
 --repository "stuttgart-things/blueprints" \
 --create-branch=false \
 --commit-config=false \

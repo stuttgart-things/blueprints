@@ -12,8 +12,8 @@
     },
     {
       "name": "linting",
-      "source": "github.com/stuttgart-things/dagger/linting@v0.142.1",
-      "pin": "c1608d40dffb7a4b2d8082f29508f9d0ab8c20a1"
+      "source": "github.com/stuttgart-things/dagger/linting@v1.0.0",
+      "pin": "e81ca2f1bd654c9d65d61b32f52a758d7fc872f1"
     }
   ],
   "disableDefaultFunctionCaching": true

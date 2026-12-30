@@ -12,7 +12,7 @@ import (
 //
 // Usage:
 //
-//	dagger call -m secrets validate-age-key-pair --sops-age-key env:SOPS_AGE_KEY --age-public-key env:AGE_PUB
+//	dagger call -m secrets validate-age-key-pair --sops-age-key env://SOPS_AGE_KEY --age-public-key env://AGE_PUB
 func (m *Secrets) ValidateAgeKeyPair(
 	ctx context.Context,
 	// AGE private key

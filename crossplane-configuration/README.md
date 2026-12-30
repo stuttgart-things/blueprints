@@ -82,7 +82,7 @@ dagger call -m ./crossplane-configuration add-cluster \
 --deploy-to-cluster=false \
 --kubeconfig-cluster file:///home/sthings/.kube/xplane \
 --encrypt-with-sops=true \
---age-public-key=env:AGE_PUB \
+--age-public-key=env://AGE_PUB \
 export --path=/tmp/output.yaml \
 --progress plain -vv
 ```
@@ -97,7 +97,7 @@ dagger call -m ./crossplane-configuration add-cluster \
 --deploy-to-cluster=false \
 --kubeconfig-cluster file:///home/sthings/.kube/xplane \
 --encrypt-with-sops=true \
---age-public-key=env:SOPS_AGE_PUBLIC_KEY \
+--age-public-key=env://SOPS_AGE_PUBLIC_KEY \
 --sops-config=file://.sops.yaml \
 export --path=/tmp/output.yaml \
 --progress plain -vv

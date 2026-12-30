@@ -29,41 +29,18 @@ func (m *RepositoryLinting) AnalyzeReportAndCreateIssue(
 		return "", err
 	}
 
-	// PREPARE THE AI ENVIRONMENT WITH OUTPUTS FOR GITHUB ISSUE
-	environment := dag.Env().
-		WithStringInput("report", reportContent, "the linting report to analyze").
-		WithStringOutput("title", "the issue title").
-		WithStringOutput("body", "the detailed issue body with findings and recommendations")
-
-	// AI AGENT PROMPT
-	work := dag.LLM().
-		WithModel(model).
-		WithEnv(environment).
-		WithPrompt(`
-			You are an expert code reviewer.
-			Analyze the following linting report and create a GitHub issue.
-
-			Generate two outputs:
-			1. A concise issue title (max 80 characters) that summarizes the main concern
-			2. A detailed issue body with:
-			   - Summary of findings
-			   - Critical issues (if any)
-			   - Improvement suggestions
-			   - Action items
-
-			Use markdown formatting for the body.
-
-			Report:
-			$report
-		`)
-
 	// GET THE AI-GENERATED TITLE AND BODY
-	title, err := work.Env().Output("title").AsString(ctx)
-	if err != nil {
-		return "", err
-	}
+	title, body, err := askForIssue(ctx, model, `
+		You are an expert code reviewer.
+		Analyze the linting report in the message and write a GitHub issue about it.
 
-	body, err := work.Env().Output("body").AsString(ctx)
+		The title summarizes the main concern (max 80 characters).
+		The body uses markdown formatting and has:
+		- Summary of findings
+		- Critical issues (if any)
+		- Improvement suggestions
+		- Action items
+	`, reportContent)
 	if err != nil {
 		return "", err
 	}
@@ -102,25 +79,12 @@ func (m *RepositoryLinting) AnalyzeReport(
 		return nil, err
 	}
 
-	// PREPARE THE AI ENVIRONMENT
-	environment := dag.Env().
-		WithStringInput("report", reportContent, "the linting report to analyze").
-		WithStringOutput("analysis", "the AI-generated analysis of the report")
-
-	// AI AGENT PROMPT
-	work := dag.LLM().
-		WithEnv(environment).
-		WithModel(model).
-		WithPrompt(`
-			You are an expert code reviewer.
-			Analyze the following linting report and summarize the most important findings, improvement suggestions, and any critical issues.
-			Be concise and actionable.
-			Report:
-			$report
-		`)
-
 	// GET THE ANALYSIS RESULT
-	analysis, err := work.Env().Output("analysis").AsString(ctx)
+	analysis, err := ask(ctx, model, `
+		You are an expert code reviewer.
+		Analyze the linting report in the message and summarize the most important findings, improvement suggestions, and any critical issues.
+		Be concise and actionable.
+	`, reportContent)
 	if err != nil {
 		return nil, err
 	}

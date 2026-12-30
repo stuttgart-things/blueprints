@@ -1,3 +1,104 @@
+# [4.0.0](https://github.com/stuttgart-things/blueprints/compare/v3.12.5...v4.0.0) (2026-12-30)
+
+
+* feat!: prepare for Dagger 1.0 ([#245](https://github.com/stuttgart-things/blueprints/issues/245)) ([210da18](https://github.com/stuttgart-things/blueprints/commit/210da18688706a9cc2d04a0630cf99696103b6d7))
+* feat(argocd,flux)!: migrate to Dagger 1.0 ([#251](https://github.com/stuttgart-things/blueprints/issues/251)) ([34e1ded](https://github.com/stuttgart-things/blueprints/commit/34e1dedac9538741f81c3ae9f4e7aa1e0112cde7))
+* feat(configuration)!: migrate to Dagger 1.0 ([#248](https://github.com/stuttgart-things/blueprints/issues/248)) ([b67ed12](https://github.com/stuttgart-things/blueprints/commit/b67ed121c9e9b256024c191ab66ec32a0843849a))
+* feat(helm)!: migrate to Dagger 1.0 ([#246](https://github.com/stuttgart-things/blueprints/issues/246)) ([253158f](https://github.com/stuttgart-things/blueprints/commit/253158fe651376a1d999de5b60c3ea7fb5bcbd3b))
+* feat(kubernetes-deployment,go-microservice,crossplane-configuration,presentations)!: migrate to Dagger 1.0 ([#249](https://github.com/stuttgart-things/blueprints/issues/249)) ([2761c41](https://github.com/stuttgart-things/blueprints/commit/2761c410c0b82898d5f8ad8bb68c94be453c35bd))
+* feat(repository-linting,kubernetes-microservice)!: migrate to Dagger 1.0 ([#250](https://github.com/stuttgart-things/blueprints/issues/250)) ([8c38a17](https://github.com/stuttgart-things/blueprints/commit/8c38a171690c2f1eb23842f2fcbdd9b20b2102c3))
+* feat(vm)!: migrate to Dagger 1.0 ([#252](https://github.com/stuttgart-things/blueprints/issues/252)) ([9fa9042](https://github.com/stuttgart-things/blueprints/commit/9fa904294fb3d5346f56bb61d2e2b741abf8e216))
+* feat(vmtemplate)!: migrate to Dagger 1.0 ([#253](https://github.com/stuttgart-things/blueprints/issues/253)) ([bd99157](https://github.com/stuttgart-things/blueprints/commit/bd991576f7c732fa035d57fe43d4c93b9b3caa27))
+
+
+### Features
+
+* **secrets:** migrate to Dagger 1.0 ([#247](https://github.com/stuttgart-things/blueprints/issues/247)) ([0790de6](https://github.com/stuttgart-things/blueprints/commit/0790de6916d391fd3e465456cfdf35dbd9491807))
+
+
+### BREAKING CHANGES
+
+* vmtemplate needs Dagger 1.0 or later.
+
+Co-authored-by: Claude Opus 5.6 <noreply@anthropic.com>
+* vm needs Dagger 1.0 or later. bake-local-by-profile takes
+--profile-file instead of --profile.
+
+Co-authored-by: Claude Opus 5.6 <noreply@anthropic.com>
+* the modules need Dagger 1.0. A failed kubectl call now fails
+the function, before it could end as a success.
+
+Co-authored-by: Claude Opus 5.6 <noreply@anthropic.com>
+* the modules need Dagger 1.0. validate-multiple-technologies
+fails if one of the enabled linters cannot run, also with --fail-on none.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+* chore: remove image digests of test runs from the lock file
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+* chore: remove image digests of test runs from the lock file
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+* chore(kubernetes-microservice): regenerate
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+* the modules need Dagger 1.0. Failed kubectl calls now fail the
+function. presentations serve refuses an invalid port and a hugo.toml with
+languageCode, rename the key to locale.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+* docs(presentations): remove a flag that serve does not have
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+* the module needs a Dagger 1.0 CLI and engine.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+* feat(configuration): migrate to Dagger 1.0
+
+Uses git, kcl, kubernetes and templating of stuttgart-things/dagger v1.0.0.
+No function or parameter changes. Functions that commit, apply or read a URL
+run on every call instead of being answered from the cache.
+* the module needs a Dagger 1.0 CLI and engine.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+* **secrets:** the module needs a Dagger 1.0 CLI and engine.
+
+Co-authored-by: Claude Opus 5.6 <noreply@anthropic.com>
+* the module needs a Dagger 1.0 CLI and engine.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+* feat: replace dag.Env, which Dagger 1.0 no longer has
+
+The AI functions send one message and read the reply.
+* repository-linting no longer has auto-fix-secrets.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+* test(kubernetes-microservice): look for the error of kubectl itself
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+* chore: remove the lockfile of a test run
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+* repository-linting no longer has auto-fix-secrets.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+* test(kubernetes-microservice): look for the error of kubectl itself
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+* chore: remove the lockfile of a test run
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
 ## [3.12.5](https://github.com/stuttgart-things/blueprints/compare/v3.12.4...v3.12.5) (2026-11-30)
 
 

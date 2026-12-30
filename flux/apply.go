@@ -29,7 +29,7 @@ func (m *Flux) DeployOperator(
 	return dag.Helm().HelmfileOperation(
 		ctx,
 		dagger.HelmHelmfileOperationOpts{
-			Src:             stampDir(src),
+			Src:             src,
 			HelmfileRef:     helmfileRef,
 			Operation:       "apply",
 			KubeConfig:      kubeConfig,
@@ -57,7 +57,7 @@ kind: Namespace
 metadata:
   name: %s`, namespace)
 
-	fullContent := stampManifest(nsDoc + "\n---\n" + configContent)
+	fullContent := nsDoc + "\n---\n" + configContent
 
 	configFile := dag.Directory().
 		WithNewFile("config.yaml", fullContent).
@@ -134,7 +134,7 @@ flux check
 		WithExec([]string{"flux", "reconcile", "source", "git", "flux-system", "-n", namespace}).
 		Stdout(ctx)
 	if err != nil {
-		results = append(results, fmt.Sprintf("Warning - flux reconcile failed: %v", err))
+		results = append(results, fmt.Sprintf("Warning - flux reconcile failed: %s", errorText(err)))
 	} else {
 		results = append(results, fmt.Sprintf("Source reconciled:\n%s", reconcileOutput))
 	}
@@ -143,7 +143,7 @@ flux check
 		WithExec([]string{"flux", "get", "all", "-n", namespace}).
 		Stdout(ctx)
 	if err != nil {
-		results = append(results, fmt.Sprintf("Warning - flux get all failed: %v", err))
+		results = append(results, fmt.Sprintf("Warning - flux get all failed: %s", errorText(err)))
 	} else {
 		results = append(results, fmt.Sprintf("Flux resources:\n%s", getAllOutput))
 	}

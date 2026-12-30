@@ -2,8 +2,10 @@ package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strings"
+	"time"
 
 	"dagger/argocd/internal/dagger"
 )
@@ -13,6 +15,8 @@ import (
 // <baseBranch> and optionally merges that PR.
 //
 // Returns a multi-line summary of what was committed / opened / merged.
+//
+// +cache="never"
 func (m *Argocd) CommitConfig(
 	ctx context.Context,
 	// Rendered config file to commit
@@ -84,36 +88,13 @@ func (m *Argocd) CommitConfig(
 	var results []string
 
 	if branchName != baseBranch {
-		// Probe whether the branch already exists. The underlying
-		// dag.Git().CreateGithubBranch silently force-resets an existing
-		// branch back to baseBranch's SHA (see
-		// stuttgart-things/blueprints#156 — the impl tries `gh api refs`
-		// to create, and on failure runs a PATCH with force=true). For a
-		// PR-driven workflow where the branch was opened by the Backstage
-		// scaffolder with the user's values.yaml, that wipes the
-		// scaffolder's commits. Skip CreateGithubBranch when the branch
-		// is already there and just commit on top.
-		exists, err := branchExists(ctx, repository, branchName, gitToken)
-		if err != nil {
-			return "", fmt.Errorf("ensure-branch (probe): %w", err)
+		if err := ensureBranch(ctx, repository, branchName, baseBranch, gitToken); err != nil {
+			return "", err
 		}
-		if exists {
-			results = append(results, fmt.Sprintf("Branch %s already exists; committing on top", branchName))
-		} else {
-			if _, err := dag.Git().CreateGithubBranch(
-				ctx,
-				repository,
-				branchName,
-				gitToken,
-				dagger.GitCreateGithubBranchOpts{BaseBranch: baseBranch},
-			); err != nil {
-				return "", fmt.Errorf("ensure-branch: %w", err)
-			}
-			results = append(results, fmt.Sprintf("Created branch %s from %s", branchName, baseBranch))
-		}
+		results = append(results, fmt.Sprintf("Branch %s is there (from %s if it was new)", branchName, baseBranch))
 	}
 
-	commitSHA, err := dag.Git().AddFileToGithubBranch(
+	commitSHA, err := dag.Git().AddFileToGitHubBranch(
 		ctx,
 		repository,
 		branchName,
@@ -123,7 +104,7 @@ func (m *Argocd) CommitConfig(
 		fullDestPath,
 	)
 	if err != nil {
-		if strings.Contains(err.Error(), "no changes to commit") {
+		if strings.Contains(errorText(err), "no changes to commit") {
 			results = append(results, fmt.Sprintf("No changes to commit (file already up-to-date in %s on %s)", repository, branchName))
 		} else {
 			return "", fmt.Errorf("commit-config: %w", err)
@@ -144,14 +125,14 @@ func (m *Argocd) CommitConfig(
 		prTitle = commitMessage
 	}
 
-	prURL, err := dag.Git().CreateGithubPullRequest(
+	prURL, err := dag.Git().CreateGitHubPullRequest(
 		ctx,
 		repository,
 		branchName,
 		prTitle,
 		prBody,
 		gitToken,
-		dagger.GitCreateGithubPullRequestOpts{BaseBranch: baseBranch},
+		dagger.GitCreateGitHubPullRequestOpts{BaseBranch: baseBranch},
 	)
 	if err != nil {
 		return "", fmt.Errorf("create-pr: %w", err)
@@ -162,27 +143,11 @@ func (m *Argocd) CommitConfig(
 		return strings.Join(results, "\n"), nil
 	}
 
-	method := strings.ToLower(strings.TrimSpace(mergeMethod))
-	switch method {
-	case "squash", "merge", "rebase":
-	default:
-		return "", fmt.Errorf("merge-pr: unknown mergeMethod %q (use squash|merge|rebase)", mergeMethod)
-	}
-
-	mergeOutput, err := dag.Container().
-		From("cgr.dev/chainguard/wolfi-base:latest").
-		WithExec([]string{"apk", "add", "--no-cache", "github-cli"}).
-		WithSecretVariable("GH_TOKEN", gitToken).
-		WithExec([]string{
-			"gh", "pr", "merge", strings.TrimSpace(prURL),
-			"--" + method,
-			"--delete-branch",
-		}).
-		Stdout(ctx)
+	merged, err := mergePullRequest(ctx, repository, branchName, mergeMethod, gitToken)
 	if err != nil {
-		return strings.Join(results, "\n"), fmt.Errorf("merge-pr: %w", err)
+		return strings.Join(results, "\n"), err
 	}
-	results = append(results, fmt.Sprintf("Merged PR (%s):\n%s", method, strings.TrimSpace(mergeOutput)))
+	results = append(results, merged)
 
 	return strings.Join(results, "\n"), nil
 }
@@ -194,17 +159,15 @@ func (m *Argocd) CommitConfig(
 //
 // Distinct from CommitConfig in two ways:
 //
-//  1. It accepts a Directory (multiple files) so callers can push e.g.
-//     cluster.yaml + kubeconfig.yaml in one commit. Two back-to-back
-//     CommitConfig calls (one file each) hit a Dagger CloneGithub cache
-//     race — the second clone is served from cache and pre-dates the
-//     first push, so `git push` is rejected as non-fast-forward. Bundling
-//     into one commit avoids it entirely.
+//  1. It accepts a Directory (multiple files), so e.g. cluster.yaml and
+//     kubeconfig.yaml go into one commit.
 //  2. destinationFolder is a folder (without filename); each file in
 //     sourceDir is placed under that folder. Filenames in the source
 //     directory are preserved verbatim.
 //
 // Returns a multi-line summary of what was committed / opened / merged.
+//
+// +cache="never"
 func (m *Argocd) CommitFiles(
 	ctx context.Context,
 	// Source directory whose files (top level) should be committed
@@ -263,27 +226,13 @@ func (m *Argocd) CommitFiles(
 	var results []string
 
 	if branchName != baseBranch {
-		exists, err := branchExists(ctx, repository, branchName, gitToken)
-		if err != nil {
-			return "", fmt.Errorf("ensure-branch (probe): %w", err)
+		if err := ensureBranch(ctx, repository, branchName, baseBranch, gitToken); err != nil {
+			return "", err
 		}
-		if exists {
-			results = append(results, fmt.Sprintf("Branch %s already exists; committing on top", branchName))
-		} else {
-			if _, err := dag.Git().CreateGithubBranch(
-				ctx,
-				repository,
-				branchName,
-				gitToken,
-				dagger.GitCreateGithubBranchOpts{BaseBranch: baseBranch},
-			); err != nil {
-				return "", fmt.Errorf("ensure-branch: %w", err)
-			}
-			results = append(results, fmt.Sprintf("Created branch %s from %s", branchName, baseBranch))
-		}
+		results = append(results, fmt.Sprintf("Branch %s is there (from %s if it was new)", branchName, baseBranch))
 	}
 
-	commitSHA, err := dag.Git().AddFolderToGithubBranch(
+	commitSHA, err := dag.Git().AddFolderToGitHubBranch(
 		ctx,
 		repository,
 		branchName,
@@ -293,7 +242,7 @@ func (m *Argocd) CommitFiles(
 		destFolder+"/",
 	)
 	if err != nil {
-		if strings.Contains(err.Error(), "no changes to commit") {
+		if strings.Contains(errorText(err), "no changes to commit") {
 			results = append(results, fmt.Sprintf("No changes to commit (files already up-to-date in %s on %s)", repository, branchName))
 		} else {
 			return "", fmt.Errorf("commit-files: %w", err)
@@ -314,20 +263,20 @@ func (m *Argocd) CommitFiles(
 		prTitle = commitMessage
 	}
 
-	prURL, err := dag.Git().CreateGithubPullRequest(
+	prURL, err := dag.Git().CreateGitHubPullRequest(
 		ctx,
 		repository,
 		branchName,
 		prTitle,
 		prBody,
 		gitToken,
-		dagger.GitCreateGithubPullRequestOpts{BaseBranch: baseBranch},
+		dagger.GitCreateGitHubPullRequestOpts{BaseBranch: baseBranch},
 	)
 	if err != nil {
 		// Tolerate "already exists" — the Backstage scaffolder typically
 		// opens the PR before the worker fires, so a second open attempt
 		// is expected.
-		if strings.Contains(err.Error(), "already exists") || strings.Contains(err.Error(), "A pull request already exists") {
+		if strings.Contains(errorText(err), "already exists") {
 			results = append(results, fmt.Sprintf("PR for %s → %s already exists", branchName, baseBranch))
 		} else {
 			return "", fmt.Errorf("create-pr: %w", err)
@@ -340,6 +289,30 @@ func (m *Argocd) CommitFiles(
 		return strings.Join(results, "\n"), nil
 	}
 
+	merged, err := mergePullRequest(ctx, repository, branchName, mergeMethod, gitToken)
+	if err != nil {
+		return strings.Join(results, "\n"), err
+	}
+	results = append(results, merged)
+
+	return strings.Join(results, "\n"), nil
+}
+
+// ensureBranch creates a branch unless it exists. An existing one is kept: the
+// Backstage scaffolder may have opened it with commits of its own (#156).
+func ensureBranch(ctx context.Context, repository, branchName, baseBranch string, gitToken *dagger.Secret) error {
+	_, err := dag.Git().CreateGitHubBranch(ctx, repository, branchName, gitToken,
+		dagger.GitCreateGitHubBranchOpts{BaseBranch: baseBranch, IfExists: "keep"})
+	if err != nil {
+		return fmt.Errorf("ensure-branch: %w", err)
+	}
+	return nil
+}
+
+// mergePullRequest merges the open pull request of a branch and deletes the
+// branch. It goes by the branch, because the URL is unknown if somebody else
+// opened the pull request.
+func mergePullRequest(ctx context.Context, repository, branchName, mergeMethod string, gitToken *dagger.Secret) (string, error) {
 	method := strings.ToLower(strings.TrimSpace(mergeMethod))
 	switch method {
 	case "squash", "merge", "rebase":
@@ -347,56 +320,30 @@ func (m *Argocd) CommitFiles(
 		return "", fmt.Errorf("merge-pr: unknown mergeMethod %q (use squash|merge|rebase)", mergeMethod)
 	}
 
-	mergeOutput, err := dag.Container().
-		From("alpine/git:latest").
-		WithExec([]string{"sh", "-c",
-			`apk add --no-cache github-cli >/dev/null 2>&1 || ` +
-				`(curl -fsSL https://github.com/cli/cli/releases/download/v2.71.2/gh_2.71.2_linux_amd64.tar.gz | tar xz -C /tmp && mv /tmp/gh_*/bin/gh /usr/local/bin/gh)`,
-		}).
+	output, err := dag.Container().
+		From("cgr.dev/chainguard/wolfi-base:latest").
+		WithExec([]string{"apk", "add", "--no-cache", "github-cli"}).
 		WithSecretVariable("GH_TOKEN", gitToken).
+		// The same branch name can have another pull request later.
+		WithEnvVariable("CACHE_BUSTER", time.Now().UTC().Format(time.RFC3339Nano)).
 		WithExec([]string{
-			"gh", "pr", "merge", strings.TrimSpace(prURL),
+			"gh", "pr", "merge", branchName, "--repo", repository,
 			"--" + method,
 			"--delete-branch",
 		}).
 		Stdout(ctx)
 	if err != nil {
-		return strings.Join(results, "\n"), fmt.Errorf("merge-pr: %w", err)
+		return "", fmt.Errorf("merge-pr: %w", err)
 	}
-	results = append(results, fmt.Sprintf("Merged PR (%s):\n%s", method, strings.TrimSpace(mergeOutput)))
-
-	return strings.Join(results, "\n"), nil
+	return fmt.Sprintf("Merged PR (%s):\n%s", method, strings.TrimSpace(output)), nil
 }
 
-// branchExists checks whether <repository>'s <branchName> ref exists on
-// GitHub. Returns (true, nil) when the ref resolves, (false, nil) when
-// GitHub returns 404, and (false, err) on any other failure (auth, rate
-// limit, network).
-//
-// Uses `gh api -i` (response with headers) so we can distinguish a real
-// 404 from a 401/403 (auth) or transient errors. We don't use `git
-// ls-remote` here to keep the probe cheap and avoid pulling history.
-func branchExists(
-	ctx context.Context,
-	repository string,
-	branchName string,
-	gitToken *dagger.Secret,
-) (bool, error) {
-	// `git ls-remote --heads <remote> <ref>` prints a single line on
-	// match, nothing on miss, exit 0 in both cases. Authenticated via
-	// the x-access-token URL form so we don't need the gh CLI.
-	probeCmd := fmt.Sprintf(
-		`git ls-remote --heads "https://x-access-token:${GH_TOKEN}@github.com/%s.git" "refs/heads/%s"`,
-		repository, branchName)
-
-	out, err := dag.Container().
-		From("alpine/git:latest").
-		WithSecretVariable("GH_TOKEN", gitToken).
-		WithExec([]string{"sh", "-c", probeCmd}).
-		Stdout(ctx)
-	if err != nil {
-		return false, fmt.Errorf("branch probe: %w", err)
+// errorText returns an error with the output of the command that failed. The
+// error itself may only name the exit code.
+func errorText(err error) string {
+	var exec *dagger.ExecError
+	if errors.As(err, &exec) {
+		return err.Error() + "\n" + exec.Stdout + "\n" + exec.Stderr
 	}
-
-	return strings.TrimSpace(out) != "", nil
+	return err.Error()
 }

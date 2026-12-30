@@ -23,26 +23,9 @@ check "apply-manifests reports a failed apply" fail "error validating" \
   apply-manifests --source-urls "${url}" "${none[@]}" &
 wait
 
-if [ "${CI:-}" != true ]; then
-  echo "skipped: checks with a cluster, they only run in CI"
-  finish
-  exit
-fi
-
-cluster=smoke-kubernetes-deployment
-trap 'kind delete cluster --name "${cluster}" >/dev/null 2>&1; cleanup' EXIT
-kind create cluster --name "${cluster}" --wait 120s --kubeconfig "${tmp}/admin" >/dev/null 2>&1
-
-# The engine is on the default bridge, so the cluster has to be there too. Its
-# certificate does not know that address.
-docker network connect bridge "${cluster}-control-plane"
-ip=$(docker inspect "${cluster}-control-plane" --format '{{.NetworkSettings.Networks.bridge.IPAddress}}')
-cp "${tmp}/admin" "${tmp}/kubeconfig"
-kubectl config --kubeconfig "${tmp}/kubeconfig" unset "clusters.kind-${cluster}.certificate-authority-data" >/dev/null
-kubectl config --kubeconfig "${tmp}/kubeconfig" set-cluster "kind-${cluster}" \
-  --server "https://${ip}:6443" --insecure-skip-tls-verify=true >/dev/null
+in_ci
+start_cluster
 access=(--kube-config "file://${tmp}/kubeconfig")
-kube() { kubectl --kubeconfig "${tmp}/admin" "$@"; }
 
 deploy=(deploy-kcl --source "${tmp}/kcl" --parameters name=smoke "${access[@]}")
 check "deploy-kcl applies" pass "configmap/smoke created" "${deploy[@]}"

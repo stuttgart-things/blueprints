@@ -19,6 +19,8 @@ import (
 // When nodes span multiple /24 subnets (rare but possible with mixed
 // pools), the most frequently observed prefix wins. IPv6 addresses are
 // ignored.
+//
+// +cache="never"
 func (m *Argocd) DetectNetworkKey(
 	ctx context.Context,
 	// Kubeconfig secret for cluster access
@@ -40,8 +42,7 @@ func (m *Argocd) DetectNetworkKey(
 		return "", fmt.Errorf("kubectl get nodes: %w", err)
 	}
 
-	// kubectl output is wrapped through `(... 2>&1) || true` upstream, so
-	// stderr noise can prefix the JSON. Locate the first '{' to be robust.
+	// Warnings of kubectl could be in front of the JSON.
 	jsonStart := strings.Index(out, "{")
 	if jsonStart < 0 {
 		return "", fmt.Errorf("no JSON in kubectl output: %s", strings.TrimSpace(out))

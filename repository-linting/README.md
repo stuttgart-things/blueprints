@@ -91,7 +91,7 @@ You can automatically create a GitHub issue using Dagger:
 ```bash
 dagger call -m repository-linting create-github-issue \
   --repository stuttgart-things/stuttgart-things \
-  --token env:GITHUB_TOKEN \
+  --token env://GITHUB_TOKEN \
   --title "🧪 Test Issue from Dagger" \
   --body "This issue was automatically created using Dagger!" \
   --label automation \
@@ -129,7 +129,7 @@ export OPENAI_API_KEY="sk-or-..." # pragma: allowlist secret
 dagger call -m repository-linting analyze-report-and-create-issue \
   --report-file /tmp/platform-engineering-showcase-lint-findings.txt \
   --repository stuttgart-things/stuttgart-things \
-  --token env:GITHUB_TOKEN \
+  --token env://GITHUB_TOKEN \
   --model="minimax/minimax-m2:free"
 ```
 
@@ -145,7 +145,7 @@ export GEMINI_API_KEY="AIzaS..." # pragma: allowlist secret
 dagger call -m repository-linting \
 create-issue \
 --repository stuttgart-things/stuttgart-things \
---token env:GITHUB_TOKEN \
+--token env://GITHUB_TOKEN \
 --content "add helo world go code" \
 --model="gemini-2.5-flash"
 ```

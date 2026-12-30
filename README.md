@@ -53,9 +53,9 @@ dagger call -m repository-linting analyze-report --report-file /tmp/all-findings
 - Flux (bootstrap on a cluster):
 	- `dagger call -m flux bootstrap --kube-config file://~/.kube/cluster --helmfile-ref git::https://github.com/stuttgart-things/helm.git@cicd/flux-operator.yaml.gotmpl --operator-version 0.61.0`
 - ArgoCD (render + deploy a clusterbook cluster registration):
-	- `dagger call -m argocd bootstrap-clusterbook-cluster --name=philly --network-key=10.31.101 --deploy=true --kube-config env:KUBECONFIG`
+	- `dagger call -m argocd bootstrap-clusterbook-cluster --name=philly --network-key=10.31.101 --deploy=true --kube-config env://KUBECONFIG`
 - Secrets (decrypt a SOPS file):
-	- `dagger call -m secrets decrypt --sops-key env:SOPS_AGE_KEY --encrypted-file ./terraform.tfvars.enc.json`
+	- `dagger call -m secrets decrypt --sops-key env://SOPS_AGE_KEY --encrypted-file ./terraform.tfvars.enc.json`
 - Kubernetes Microservice (build image):
 	- `dagger call -m kubernetes-microservice bake-image --src tests/kubernetes-microservice --repository-name stuttgart-things/test --registry-url ttl.sh --tag 1.2.3 -vv`
 - Repository Linting (validate):

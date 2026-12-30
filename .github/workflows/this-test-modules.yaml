@@ -7,8 +7,9 @@ on:
   pull_request:
     branches:
       - main
+      - feature/dagger-1.0
 
-# Run `dagger functions -m ./<module>` against every module touched in the
+# Run `dagger api functions -m ./<module>` against every module touched in the
 # PR/push, so schema or flag regressions surface before release rather than
 # in whoever calls the published tag next.
 #
@@ -16,16 +17,16 @@ on:
 # Two exported functions in one module cannot both declare a parameter of the
 # same name, and the CLI fails at flag registration -- before dispatch -- so a
 # collision breaks every call into the module, not just the colliding one.
-# `dagger functions` is the cheapest command that reaches that failure.
+# `dagger api functions` is the cheapest command that reaches that failure.
 #
 # Ported from stuttgart-things/dagger. Differences, all forced by this repo:
 #
-#   * `pull_request` filters on the BASE branch, so listing only `main` covers
-#     a PR from any head branch. The source repo also lists feature/* and fix/*
-#     there, which does nothing for a PR and silently skips pushes on branches
-#     named anything else (e.g. claude/*).
-#   * No smoke-test step: this repo has no tests/smoke/<module>.sh. tests/
-#     holds fixtures, and the Taskfile's test-<module> targets need secrets.
+#   * `pull_request` filters on the BASE branch, so this covers a PR from any
+#     head branch. feature/dagger-1.0 can go when the migration is done, see
+#     https://github.com/stuttgart-things/dagger/blob/main/MIGRATION.md
+#
+# A smoke test in tests/smoke/<module>.sh runs as soon as it exists. It has to
+# work without secrets, there are none here.
 
 permissions:
   contents: read
@@ -77,8 +78,12 @@ jobs:
           while IFS= read -r path; do
             [[ -z "$path" ]] && continue
             top="${path%%/*}"
+            # A changed smoke test counts as a change of its module.
+            if [[ "$path" =~ ^tests/smoke/([^/]+)\.sh$ ]]; then
+              top="${BASH_REMATCH[1]}"
+            fi
             [[ "$top" == "$path" ]] && continue  # top-level file, not a module dir
-            [[ -f "${top}/dagger.json" ]] || continue
+            [[ -f "${top}/dagger.json" || -f "${top}/dagger-module.toml" ]] || continue
             modules+=("$top")
           done < <(printf '%s\n' "$changed_files")
 
@@ -99,7 +104,7 @@ jobs:
           echo "count=$count" >> "$GITHUB_OUTPUT"
 
   test-modules:
-    name: dagger functions (${{ matrix.module }})
+    name: dagger api functions (${{ matrix.module }})
     needs: detect-modules
     if: needs.detect-modules.outputs.count != '0'
     runs-on: ubuntu-latest
@@ -117,17 +122,12 @@ jobs:
           go-version-file: ${{ matrix.module }}/go.mod
           cache-dependency-path: ${{ matrix.module }}/go.sum
 
-      # Must be >= the highest engineVersion in the repo. A module declaring a
-      # newer engine than the CLI hard-fails with "module requires dagger
-      # vX, but you have vY" -- and so does a module whose *dependency*
-      # declares one, which is how this bit is usually discovered.
-      #
-      # All 13 modules are on v0.21.9. Keep this in step when they move --
-      # the engineVersion agreement check does not run in this repo, so
-      # nothing else will tell you.
+      # Must be >= the highest engineVersion in the repo and in the modules it
+      # depends on. 1.0 loads dagger.json (0.21) and dagger-module.toml (1.0),
+      # 0.21 only the former.
       - name: Install Dagger CLI
         env:
-          DAGGER_VERSION: 0.21.9
+          DAGGER_VERSION: 1.0.0
         run: |
           set -euo pipefail
           mkdir -p "$HOME/.local/bin"
@@ -136,22 +136,38 @@ jobs:
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
           "$HOME/.local/bin/dagger" version
 
-      - name: dagger functions -m ./${{ matrix.module }}
-        run: dagger functions -m "./${{ matrix.module }}"
+      # Runs before `dagger generate` on purpose: it has to work with the
+      # generated code as committed, which is all a remote caller gets.
+      - name: dagger api functions -m ./${{ matrix.module }}
+        run: dagger api functions -m "./${{ matrix.module }}"
 
-      - name: dagger develop -m ./${{ matrix.module }}
-        run: dagger develop -m "./${{ matrix.module }}"
+      # Migrated modules commit their generated code, so regenerating must not
+      # change anything.
+      - name: generated code of ${{ matrix.module }} is up to date
+        if: hashFiles(format('{0}/dagger-module.toml', matrix.module)) != ''
+        run: |
+          set -euo pipefail
+          dagger generate -y
+          git add --intent-to-add -- "${{ matrix.module }}"
+          if ! git diff --exit-code --stat -- "${{ matrix.module }}"; then
+            echo "::error::generated code is stale; run 'dagger generate -y' and commit the result"
+            exit 1
+          fi
 
-      # Runs after `dagger develop` on purpose: the generated client under
-      # internal/dagger is gitignored, so before it exists the module does not
-      # type-check and every linter drowns in import errors.
+      # Only for migrated modules: CLI 1.0 generates no code for a module with
+      # dagger.json, and without it the module does not type-check.
       #
       # only-new-issues is deliberately NOT set. The backlog was emptied when
       # this step was added -- all 13 modules lint clean -- so there is nothing
       # to grandfather in, and a clean gate is worth more than a lenient one.
       - name: golangci-lint
+        if: hashFiles(format('{0}/dagger-module.toml', matrix.module)) != ''
         uses: golangci/golangci-lint-action@v9
         with:
           version: v2.15.0
           working-directory: ${{ matrix.module }}
           args: --config=${{ github.workspace }}/.golangci.yml
+
+      - name: smoke test ${{ matrix.module }}
+        if: hashFiles(format('tests/smoke/{0}.sh', matrix.module)) != ''
+        run: ./tests/smoke/${{ matrix.module }}.sh

@@ -24,14 +24,14 @@ export VAULT_SECRET_ID=<your-secret-id>
 dagger call -m vmtemplate run-vsphere-workflow \
   --git-repository ~/projects/stuttgart-things/stuttgart-things \
   --git-ref main \
-  --git-token env:GITHUB_TOKEN \
+  --git-token env://GITHUB_TOKEN \
   --git-workdir packer/builds/ubuntu24-labda-vsphere \
   --packer-config ubuntu24-base-os.pkr.hcl \
   --packer-version 1.13.1 \
   --vault-addr https://vault-vsphere.tiab.labda.sva.de:8200 \
-  --vault-token env:VAULT_TOKEN \
-  --vault-role-id env:VAULT_ROLE_ID \
-  --vault-secret-id env:VAULT_SECRET_ID \
+  --vault-token env://VAULT_TOKEN \
+  --vault-role-id env://VAULT_ROLE_ID \
+  --vault-secret-id env://VAULT_SECRET_ID \
   --progress plain -vv 2>&1 | tee /tmp/packer-log.txt
 ```
 
@@ -57,8 +57,8 @@ export VAULT_SECRET_ID=<your-secret-id>
 
 dagger call -m vmtemplate create-test-vm \
   --terraform-dir tests/vmtemplate/tfvaulttest \
-  --vault-secret-id env:VAULT_SECRET_ID \
-  --vault-role-id env:VAULT_ROLE_ID \
+  --vault-secret-id env://VAULT_SECRET_ID \
+  --vault-role-id env://VAULT_ROLE_ID \
   --variables "vault_addr=https://vault-example.com:8200" \
   --operation apply \
   -vv --progress plain \

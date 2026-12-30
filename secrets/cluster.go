@@ -45,7 +45,7 @@ const toolboxImage = "cgr.dev/chainguard/wolfi-base:latest"
 //	dagger call -m secrets generate-cluster-secrets \
 //	  --cluster-profile clusters/edge-01/cluster-secrets.yaml \
 //	  --profile-dir profiles/secrets \
-//	  --master-age-key file:~/.config/sops/age/master.txt \
+//	  --master-age-key file://~/.config/sops/age/master.txt \
 //	  --escrow-recipients age1... \
 //	  --existing clusters/edge-01/cluster-secrets \
 //	  --sops-ref-dir . \

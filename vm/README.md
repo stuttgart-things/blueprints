@@ -27,8 +27,8 @@ After a successful `apply` operation, `BakeLocal` / `BakeLocalByProfile` write t
 dagger call -m vm execute-ansible \
 --playbooks "sthings.baseos.setup" \
 --hosts "10.31.103.58" \
---ssh-user=env:SSH_USER \
---ssh-password=env:SSH_PASSWORD \
+--ssh-user=env://SSH_USER \
+--ssh-password=env://SSH_PASSWORD \
 --progress plain -vv
 ```
 
@@ -37,8 +37,8 @@ dagger call -m vm execute-ansible \
 dagger call -m vm execute-ansible \
 --playbooks "sthings.baseos.setup,sthings.container.kind_xplane" \
 --hosts "10.31.103.27" \
---ssh-user=env:SSH_USER \
---ssh-password=env:SSH_PASSWORD \
+--ssh-user=env://SSH_USER \
+--ssh-password=env://SSH_PASSWORD \
 --requirements /tmp/requirements.yaml \
 --progress plain -vv
 ```
@@ -50,8 +50,8 @@ dagger call -m vm execute-ansible \
 --playbooks test-play.yaml \
 --playbooks "sthings.baseos.setup,sthings.container.kind_xplane" \
 --hosts "10.31.103.27" \
---ssh-user=env:SSH_USER \
---ssh-password=env:SSH_PASSWORD \
+--ssh-user=env://SSH_USER \
+--ssh-password=env://SSH_PASSWORD \
 --requirements /tmp/requirements.yaml \
 --progress plain -vv
 ```
@@ -84,8 +84,8 @@ dagger call -m vm execute-ansible \
 --src "." \
 --playbooks test-play.yaml \
 --hosts "10.31.103.27" \
---ssh-user=env:SSH_USER \
---ssh-password=env:SSH_PASSWORD \
+--ssh-user=env://SSH_USER \
+--ssh-password=env://SSH_PASSWORD \
 --requirements /tmp/requirements.yaml \
 --progress plain -vv
 ```
@@ -99,8 +99,8 @@ dagger call -m vm execute-ansible \
 dagger call -m vm execute-ansible-with-export \
 --playbooks "sthings.rke.k3s" \
 --hosts 10.31.103.22 \
---ssh-user=env:SSH_USER \
---ssh-password=env:SSH_PASSWORD \
+--ssh-user=env://SSH_USER \
+--ssh-password=env://SSH_PASSWORD \
 --requirements ./requirements.yaml \
 --parameters "k3s_k8s_version=1.35.1 k3s_release_kind=k3s1 cluster_setup=singlenode fetched_kubeconfig_path=/tmp/k3s.yaml" \
 --inventory-type cluster \
@@ -116,7 +116,7 @@ export --path=/tmp/exported/
 ```bash
 # Encrypt a plaintext file with SOPS using an AGE public key
 dagger call -m vm encrypt-file \
---age-public-key=env:AGE_PUBLIC_KEY \
+--age-public-key=env://AGE_PUBLIC_KEY \
 --plaintext-file /tmp/k3s.yaml \
 --file-extension yaml
 ```
@@ -133,7 +133,7 @@ dagger call -m vm commit-to-git \
 --branch-name main \
 --commit-message "Add encrypted kubeconfig" \
 --destination-path "clusters/k3s/" \
---git-token=env:GITHUB_TOKEN
+--git-token=env://GITHUB_TOKEN
 ```
 
 ```bash
@@ -147,7 +147,7 @@ dagger call -m vm commit-to-git \
 --pr-title "Add encrypted kubeconfig" \
 --commit-message "Add encrypted kubeconfig" \
 --destination-path "clusters/k3s/" \
---git-token=env:GITHUB_TOKEN
+--git-token=env://GITHUB_TOKEN
 ```
 
 </details>
@@ -160,19 +160,19 @@ dagger call -m vm commit-to-git \
 dagger call -m vm execute-ansible-encrypt-and-commit \
 --playbooks "sthings.rke.k3s" \
 --hosts 10.31.103.22 \
---ssh-user=env:SSH_USER \
---ssh-password=env:SSH_PASSWORD \
+--ssh-user=env://SSH_USER \
+--ssh-password=env://SSH_PASSWORD \
 --requirements ./requirements.yaml \
 --parameters "k3s_k8s_version=1.35.1 k3s_release_kind=k3s1 cluster_setup=singlenode fetched_kubeconfig_path=/tmp/k3s.yaml prepare_rancher_ha_nodes=true" \
 --inventory-type cluster \
 --export-paths "/tmp/k3s.yaml" \
 --export-target-names "prod-kubeconfig.yaml" \
---age-public-key=env:AGE_PUBLIC_KEY \
+--age-public-key=env://AGE_PUBLIC_KEY \
 --git-repository "stuttgart-things/k8s-configs" \
 --git-branch main \
 --git-commit-message "Add encrypted kubeconfig for k3s cluster" \
 --git-destination-path "clusters/k3s/" \
---git-token=env:GITHUB_TOKEN \
+--git-token=env://GITHUB_TOKEN \
 --progress plain -vv
 ```
 
@@ -181,19 +181,19 @@ dagger call -m vm execute-ansible-encrypt-and-commit \
 dagger call -m vm execute-ansible-encrypt-and-commit \
 --playbooks "sthings.rke.k3s" \
 --hosts 10.31.103.22 \
---ssh-user=env:SSH_USER \
---ssh-password=env:SSH_PASSWORD \
+--ssh-user=env://SSH_USER \
+--ssh-password=env://SSH_PASSWORD \
 --requirements ./requirements.yaml \
 --parameters "k3s_k8s_version=1.35.1 k3s_release_kind=k3s1 cluster_setup=singlenode fetched_kubeconfig_path=/tmp/k3s.yaml prepare_rancher_ha_nodes=true" \
 --inventory-type cluster \
 --export-paths "/tmp/k3s.yaml,/tmp/cluster-token.txt" \
 --export-target-names "prod-kubeconfig.yaml,prod-token.txt" \
---age-public-key=env:AGE_PUBLIC_KEY \
+--age-public-key=env://AGE_PUBLIC_KEY \
 --git-repository "stuttgart-things/k8s-configs" \
 --git-branch main \
 --git-commit-message "Add encrypted kubeconfig and token for k3s cluster" \
 --git-destination-path "clusters/k3s/" \
---git-token=env:GITHUB_TOKEN \
+--git-token=env://GITHUB_TOKEN \
 --progress plain -vv
 ```
 
@@ -202,14 +202,14 @@ dagger call -m vm execute-ansible-encrypt-and-commit \
 dagger call -m vm execute-ansible-encrypt-and-commit \
 --playbooks "sthings.rke.k3s" \
 --hosts 10.31.103.22 \
---ssh-user=env:SSH_USER \
---ssh-password=env:SSH_PASSWORD \
+--ssh-user=env://SSH_USER \
+--ssh-password=env://SSH_PASSWORD \
 --requirements ./requirements.yaml \
 --parameters "k3s_k8s_version=1.35.1 k3s_release_kind=k3s1 cluster_setup=singlenode fetched_kubeconfig_path=/tmp/k3s.yaml prepare_rancher_ha_nodes=true" \
 --inventory-type cluster \
 --export-paths "/tmp/k3s.yaml" \
 --export-target-names "prod-kubeconfig.yaml" \
---age-public-key=env:AGE_PUBLIC_KEY \
+--age-public-key=env://AGE_PUBLIC_KEY \
 --git-repository "stuttgart-things/k8s-configs" \
 --git-branch main \
 --git-create-branch "feat/add-k3s-kubeconfig" \
@@ -217,7 +217,7 @@ dagger call -m vm execute-ansible-encrypt-and-commit \
 --git-pr-title "Add encrypted kubeconfig for k3s cluster" \
 --git-commit-message "Add encrypted kubeconfig for k3s cluster" \
 --git-destination-path "clusters/k3s/" \
---git-token=env:GITHUB_TOKEN \
+--git-token=env://GITHUB_TOKEN \
 --progress plain -vv
 ```
 
@@ -295,8 +295,8 @@ dagger call -m vm bake-harvester \
 --namespace vms \
 --kcl-parameters-file ./params.yaml \
 --ansible-playbooks "sthings.baseos.setup,sthings.container.kind_xplane" \
---ansible-user env:ANSIBLE_USER \
---ansible-password env:ANSIBLE_PASSWORD \
+--ansible-user env://ANSIBLE_USER \
+--ansible-password env://ANSIBLE_PASSWORD \
 --progress plain -vv \
 export --path /tmp/bootstrap
 ```
@@ -320,10 +320,10 @@ dagger call -m vm bake-harvester \
 --vm-name bootstrap-xplane \
 --namespace vms \
 --encrypted-file ./params.enc.yaml \
---sops-key env:SOPS_AGE_KEY \
+--sops-key env://SOPS_AGE_KEY \
 --ansible-playbooks "sthings.baseos.setup" \
---ansible-user env:ANSIBLE_USER \
---ansible-password env:ANSIBLE_PASSWORD \
+--ansible-user env://ANSIBLE_USER \
+--ansible-password env://ANSIBLE_PASSWORD \
 --progress plain -vv
 ```
 
@@ -368,10 +368,10 @@ dagger call -m vm bake-local \
 --terraform-dir ~/projects/terraform/vms/sthings-runner/ \
 --encrypted-file /home/sthings/projects/stuttgart-things/terraform/secrets/labda-terraform.tfvars.enc.json \
 --operation apply \
---sops-key=env:SOPS_AGE_KEY \
+--sops-key=env://SOPS_AGE_KEY \
 --ansible-requirements-file tests/vm/requirements.yaml \
---ansible-user=env:SSH_USER \
---ansible-password=env:SSH_PASSWORD \
+--ansible-user=env://SSH_USER \
+--ansible-password=env://SSH_PASSWORD \
 --ansible-parameters "send_to_homerun=false" \
 --ansible-playbooks "sthings.baseos.setup" \
 -vv --progress plain \
@@ -388,7 +388,7 @@ dagger call -m vm bake-local \
 --terraform-dir ~/projects/terraform/vms/sthings-runner/ \
 --encrypted-file /home/sthings/projects/stuttgart-things/terraform/secrets/labda-terraform.tfvars.enc.json \
 --operation apply \
---sops-key=env:SOPS_AGE_KEY \
+--sops-key=env://SOPS_AGE_KEY \
 --ansible-requirements-file tests/vm/requirements.yaml \
 --ansible-parameters "send_to_homerun=false" \
 --ansible-playbooks "sthings.baseos.setup" \
@@ -403,13 +403,13 @@ export SSH_PASSWORD=<REPLACEME>
 
 dagger call -m vm bake-local \
 --terraform-dir ~/projects/terraform/vms/sthings-runner \
---vault-secret-id env:VAULT_SECRET_ID \
---vault-role-id env:VAULT_ROLE_ID \
+--vault-secret-id env://VAULT_SECRET_ID \
+--vault-role-id env://VAULT_ROLE_ID \
 --variables "vault_addr=https://vault-vsphere.tiab.labda.sva.de:8200" \
 --ansible-requirements-file tests/vm/requirements.yaml \
 --ansible-playbooks "sthings.baseos.setup" \
---ansible-user=env:ANSIBLE_USER \
---ansible-password=env:ANSIBLE_PASSWORD \
+--ansible-user=env://ANSIBLE_USER \
+--ansible-password=env://ANSIBLE_PASSWORD \
 --ansible-wait-timeout=90 \
 --ansibleParameters="send_to_homerun=false" \
 --progress plain -vv \
@@ -422,13 +422,13 @@ dagger call -m vm bake \
 --terraform-dir ~/projects/terraform/vms/sthings-runner/ \
 --encrypted-file /home/sthings/projects/stuttgart-things/terraform/secrets/labda-terraform.tfvars.enc.json \
 --operation apply \
---sops-key=env:SOPS_AGE_KEY \
---ansible-user=env:SSH_USER \
---ansible-password=env:SSH_PASSWORD \
+--sops-key=env://SOPS_AGE_KEY \
+--ansible-user=env://SSH_USER \
+--ansible-password=env://SSH_PASSWORD \
 --ansible-parameters "send_to_homerun=false" \
 --ansible-playbooks "sthings.baseos.setup" \
---awsAccessKeyID env:AWS_ACCESS_KEY_ID \
---awsSecretAccessKey env:AWS_SECRET_ACCESS_KEY \
+--awsAccessKeyID env://AWS_ACCESS_KEY_ID \
+--awsSecretAccessKey env://AWS_SECRET_ACCESS_KEY \
 -vv --progress plain \
 export --path=~/projects/terraform/vms/sthings-runner/
 ```
@@ -441,14 +441,14 @@ dagger call -m vm bake-local \
 --terraform-dir ~/projects/terraform/vms/k3s-cluster/ \
 --encrypted-file ./terraform.tfvars.enc.json \
 --operation apply \
---sops-key=env:SOPS_AGE_KEY \
+--sops-key=env://SOPS_AGE_KEY \
 --ansible-playbooks "sthings.rke.k3s" \
 --ansible-parameters "k3s_k8s_version=1.35.1 k3s_release_kind=k3s1 cluster_setup=singlenode fetched_kubeconfig_path=/tmp/k3s.yaml" \
 --ansible-requirements-file ./requirements.yaml \
 --inventory-type cluster \
 --export-paths "/tmp/k3s.yaml" \
 --export-target-names "kubeconfig.yaml" \
---age-public-key=env:AGE_PUBLIC_KEY \
+--age-public-key=env://AGE_PUBLIC_KEY \
 --sops-file-extension yaml \
 -vv --progress plain \
 export --path=./output/
@@ -460,14 +460,14 @@ dagger call -m vm bake-local \
 --terraform-dir ~/projects/terraform/vms/k3s-cluster/ \
 --encrypted-file ./terraform.tfvars.enc.json \
 --operation apply \
---sops-key=env:SOPS_AGE_KEY \
+--sops-key=env://SOPS_AGE_KEY \
 --ansible-playbooks "sthings.rke.k3s" \
 --ansible-parameters "k3s_k8s_version=1.35.1 k3s_release_kind=k3s1 cluster_setup=singlenode fetched_kubeconfig_path=/tmp/k3s.yaml" \
 --ansible-requirements-file ./requirements.yaml \
 --inventory-type cluster \
 --export-paths "/tmp/k3s.yaml,/tmp/cluster-token.txt" \
 --export-target-names "kubeconfig.yaml,cluster-token.txt" \
---age-public-key=env:AGE_PUBLIC_KEY \
+--age-public-key=env://AGE_PUBLIC_KEY \
 --sops-config ./.sops.yaml \
 -vv --progress plain \
 export --path=./output/
@@ -480,14 +480,14 @@ dagger call -m vm bake-local \
 --terraform-dir ~/projects/terraform/vms/k3s-cluster/ \
 --encrypted-file ./terraform.tfvars.enc.json \
 --operation apply \
---sops-key=env:SOPS_AGE_KEY \
+--sops-key=env://SOPS_AGE_KEY \
 --ansible-playbooks "sthings.rke.k3s" \
 --ansible-parameters "k3s_k8s_version=1.35.1 k3s_release_kind=k3s1 cluster_setup=singlenode fetched_kubeconfig_path=/tmp/k3s.yaml" \
 --ansible-requirements-file ./requirements.yaml \
 --inventory-type cluster \
 --export-paths "/tmp/k3s.yaml" \
 --export-target-names "kubeconfig.yaml" \
---age-public-key=env:AGE_PUBLIC_KEY \
+--age-public-key=env://AGE_PUBLIC_KEY \
 --export-destination-path "./" \
 -vv --progress plain \
 export --path=./output/
@@ -517,10 +517,10 @@ EOF
 dagger call -m vm bake-local-by-profile \
 --src ./ \
 --profile vm.yaml \
---vault-secret-id env:VAULT_SECRET_ID \
---vault-role-id env:VAULT_ROLE_ID \
---ansible-user env:ANSIBLE_USER \
---ansible-password env:ANSIBLE_PASSWORD \
+--vault-secret-id env://VAULT_SECRET_ID \
+--vault-role-id env://VAULT_ROLE_ID \
+--ansible-user env://ANSIBLE_USER \
+--ansible-password env://ANSIBLE_PASSWORD \
 --progress plain -vv \
 export --path ./
 ```
@@ -548,9 +548,9 @@ EOF
 dagger call -m vm bake-local-by-profile \
 --src ./ \
 --profile vm-sops.yaml \
---sops-key env:SOPS_AGE_KEY \
---awsAccessKeyID env:AWS_ACCESS_KEY_ID \
---awsSecretAccessKey env:AWS_SECRET_ACCESS_KEY \
+--sops-key env://SOPS_AGE_KEY \
+--awsAccessKeyID env://AWS_ACCESS_KEY_ID \
+--awsSecretAccessKey env://AWS_SECRET_ACCESS_KEY \
 --progress plain -vv \
 export --path ./
 ```
@@ -587,11 +587,11 @@ EOF
 dagger call -m vm bake-local-by-profile \
 --src ./ \
 --profile vm-export.yaml \
---vault-secret-id env:VAULT_SECRET_ID \
---vault-role-id env:VAULT_ROLE_ID \
---ansible-user env:ANSIBLE_USER \
---ansible-password env:ANSIBLE_PASSWORD \
---age-public-key env:AGE_PUBLIC_KEY \
+--vault-secret-id env://VAULT_SECRET_ID \
+--vault-role-id env://VAULT_ROLE_ID \
+--ansible-user env://ANSIBLE_USER \
+--ansible-password env://ANSIBLE_PASSWORD \
+--age-public-key env://AGE_PUBLIC_KEY \
 --progress plain -vv \
 export --path ./
 ```
@@ -643,8 +643,8 @@ export ANSIBLE_ENV="$(printf 'SOPS_AGE_KEY=%s\nSOPS_GIT_TOKEN=%s\n' "$SOPS_AGE_K
 dagger call -m vm bake-local-by-profile \
 --src ./ \
 --profile vm-machinery.yaml \
---sops-key env:SOPS_AGE_KEY \
---env-secrets env:ANSIBLE_ENV \
+--sops-key env://SOPS_AGE_KEY \
+--env-secrets env://ANSIBLE_ENV \
 --progress plain -vv \
 export --path ./
 ```
@@ -681,8 +681,8 @@ EOF
 dagger call -m vm bake-local-by-profile \
 --src ./ \
 --profile vm-multi-export.yaml \
---sops-key env:SOPS_AGE_KEY \
---age-public-key env:AGE_PUBLIC_KEY \
+--sops-key env://SOPS_AGE_KEY \
+--age-public-key env://AGE_PUBLIC_KEY \
 --sops-config ./.sops.yaml \
 --progress plain -vv \
 export --path ./
@@ -697,13 +697,13 @@ export --path ./
 dagger call -m vm bake-local \
 --operation destroy
 --terraform-dir ~/projects/terraform/vms/sthings-runner/ \
---vault-secret-id env:VAULT_SECRET_ID \
---vault-role-id env:VAULT_ROLE_ID \
+--vault-secret-id env://VAULT_SECRET_ID \
+--vault-role-id env://VAULT_ROLE_ID \
 --variables "vault_addr=https://vault-vsphere.example.com:8200" \
 --ansible-requirements-file tests/vm/requirements.yaml \
 --ansible-playbooks "sthings.baseos.setup" \
---ansible-user=env:ANSIBLE_USER \
---ansible-password=env:ANSIBLE_PASSWORD \
+--ansible-user=env://ANSIBLE_USER \
+--ansible-password=env://ANSIBLE_PASSWORD \
 --progress plain -vv \
 ```
 
@@ -718,7 +718,7 @@ dagger call -m vm bake-local \
 >
 > ```bash
 > dagger call -m secrets decrypt \
->   --sops-key env:SOPS_AGE_KEY \
+>   --sops-key env://SOPS_AGE_KEY \
 >   --encrypted-file tests/vm/terraform.tfvars.enc.json
 > ```
 
@@ -737,8 +737,8 @@ dagger call -m vm \
 execute-terraform \
 --terraform-dir tests/vmtemplate/tftest \
 --operation apply \
---vault-secret-id env:VAULT_SECRET_ID \
---vault-role-id env:VAULT_ROLE_ID \
+--vault-secret-id env://VAULT_SECRET_ID \
+--vault-role-id env://VAULT_ROLE_ID \
 --variables "vault_addr=https://vault-vsphere.example.com:8200" \
 --progress plain -vv \
 export --path=/tmp/dagger/tests/terraform/
@@ -750,8 +750,8 @@ dagger call -m vm \
 execute-terraform \
 --terraform-dir /tmp/dagger/tests/terraform/ \
 --operation destroy \
---vault-secret-id env:VAULT_SECRET_ID \
---vault-role-id env:VAULT_ROLE_ID \
+--vault-secret-id env://VAULT_SECRET_ID \
+--vault-role-id env://VAULT_ROLE_ID \
 --variables "vault_addr=https://vault-example.com:8200" \
 --progress plain -vv
 ```
@@ -760,7 +760,7 @@ execute-terraform \
 # APPLY with SOPS-decrypted tfvars + Kubernetes state backend
 dagger call -m vm execute-terraform \
   --terraform-dir /path/to/terraform/configs \
-  --sops-age-key env:SOPS_AGE_KEY \
+  --sops-age-key env://SOPS_AGE_KEY \
   --encrypted-files "terraform.tfvars.sops.json" \
   --kube-config file:///path/to/.kube/my-cluster \
   --kube-config-path "/path/to/.kube/my-cluster" \
@@ -771,8 +771,8 @@ dagger call -m vm execute-terraform \
 # APPLY with AWS/S3 backend
 dagger call -m vm execute-terraform \
   --terraform-dir /path/to/terraform/configs \
-  --aws-access-key-id env:AWS_ACCESS_KEY_ID \
-  --aws-secret-access-key env:AWS_SECRET_ACCESS_KEY \
+  --aws-access-key-id env://AWS_ACCESS_KEY_ID \
+  --aws-secret-access-key env://AWS_SECRET_ACCESS_KEY \
   --progress plain -vv
 ```
 
@@ -780,7 +780,7 @@ dagger call -m vm execute-terraform \
 # APPLY with Kubernetes-secret lookup (e.g. inject Vault root token as a tfvar)
 dagger call -m vm execute-terraform \
   --terraform-dir /path/to/terraform/configs \
-  --sops-age-key env:SOPS_AGE_KEY \
+  --sops-age-key env://SOPS_AGE_KEY \
   --encrypted-files "terraform.tfvars.sops.json" \
   --kube-config file:///path/to/.kube/my-cluster \
   --kube-secret-name "vault-root-token" \
@@ -794,7 +794,7 @@ dagger call -m vm execute-terraform \
 # APPLY then write terraform output --json into the result dir
 dagger call -m vm execute-terraform \
   --terraform-dir /path/to/terraform/configs \
-  --sops-age-key env:SOPS_AGE_KEY \
+  --sops-age-key env://SOPS_AGE_KEY \
   --encrypted-files "terraform.tfvars.sops.json" \
   --kube-config file:///path/to/.kube/my-cluster \
   --export-tf-output \
@@ -825,8 +825,8 @@ output-terraform-run \
 # AWS/S3 backend
 dagger call -m vm output-terraform-run \
   --terraform-dir /path/to/terraform/state-dir \
-  --aws-access-key-id env:AWS_ACCESS_KEY_ID \
-  --aws-secret-access-key env:AWS_SECRET_ACCESS_KEY \
+  --aws-access-key-id env://AWS_ACCESS_KEY_ID \
+  --aws-secret-access-key env://AWS_SECRET_ACCESS_KEY \
   --progress plain -vv
 ```
 
@@ -852,9 +852,9 @@ execute-ansible \
 --playbooks tests/vm/ansible/vault-test.yaml \
 --requirements tests/vm/ansible/requirements.yaml \
 --inventory tests/vm/ansible/inventory \
---vaultAppRoleID env:VAULT_ROLE_ID \
---vaultSecretID env:VAULT_SECRET_ID \
---vaultURL env:VAULT_ADDR \
+--vaultAppRoleID env://VAULT_ROLE_ID \
+--vaultSecretID env://VAULT_SECRET_ID \
+--vaultURL env://VAULT_ADDR \
 -vv --progress plain
 ```
 
@@ -864,8 +864,8 @@ execute-ansible \
 dagger call -m github.com/stuttgart-things/blueprints/vm@v3.12.4 execute-ansible \
 --playbooks "sthings.rke.k3s" \
 --hosts "192.168.1.40" \
---ssh-user=env:SSH_USER \
---ssh-password=env:SSH_PASSWORD \
+--ssh-user=env://SSH_USER \
+--ssh-password=env://SSH_PASSWORD \
 --parameters="install_k3s=true k3s_state=present k3s_k8s_version=1.34.2 k3s_release_kind=k3s1 cluster_setup=singlenode install_cillium=true deploy_helm_charts=true install_helm_diff=true cilium_lbrange_start_ip=192.168.1.80 cilium_lbrange_stop_ip=192.168.1.80 ingress_service_type=ClusterIP" \
 --requirements requirements.yaml \
 --inventoryType="cluster" \
@@ -880,9 +880,9 @@ execute-ansible \
 --playbooks sthings.baseos.pdns \
 --requirements requirements.yaml \
 --parameters "ip_address=10.31.102.8 hostname=dev-infra-pre pdns_url=https://pdns-vsphere.labul.sva.de:8443 entry_zone=sthings-vsphere.labul.sva.de." \
---vault-secret-id env:VAULT_SECRET_ID \
---vault-role-id env:VAULT_ROLE_ID \
---vault-url env:VAULT_ADDR \
+--vault-secret-id env://VAULT_SECRET_ID \
+--vault-role-id env://VAULT_ROLE_ID \
+--vault-url env://VAULT_ADDR \
 --progress plain -vv
 ```
 

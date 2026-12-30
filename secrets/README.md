@@ -9,7 +9,7 @@ implementations across `configuration`, `vm`, and `kubernetes-deployment`.
 ```bash
 # DECRYPT a SOPS-encrypted file with an AGE private key
 dagger call -m secrets decrypt \
-  --sops-key env:SOPS_AGE_KEY \
+  --sops-key env://SOPS_AGE_KEY \
   --encrypted-file tests/vm/terraform.tfvars.enc.json \
   --progress plain
 ```
@@ -17,7 +17,7 @@ dagger call -m secrets decrypt \
 ```bash
 # ENCRYPT a plaintext file with an AGE public key
 dagger call -m secrets encrypt-file \
-  --age-public-key env:AGE_PUB \
+  --age-public-key env://AGE_PUB \
   --plaintext-file ./secret.yaml \
   --file-extension yaml \
   --progress plain
@@ -26,7 +26,7 @@ dagger call -m secrets encrypt-file \
 ```bash
 # ENCRYPT an in-memory string with an AGE public key
 dagger call -m secrets encrypt-string \
-  --age-public-key env:AGE_PUB \
+  --age-public-key env://AGE_PUB \
   --plaintext "$(cat secret.yaml)" \
   --file-extension yaml \
   --progress plain
@@ -35,10 +35,10 @@ dagger call -m secrets encrypt-string \
 ```bash
 # RENDER a Go template against decrypted SOPS data, then optionally re-encrypt
 dagger call -m secrets render-template \
-  --age-key env:SOPS_AGE_KEY \
+  --age-key env://SOPS_AGE_KEY \
   --encrypted-data-file tests/data.sops.json \
   --template-file ./secret.json.tmpl \
-  --age-recipient env:AGE_PUB \
+  --age-recipient env://AGE_PUB \
   --file-extension json \
   --encrypt=true \
   export --path ./rendered.enc.json
@@ -49,14 +49,14 @@ dagger call -m secrets render-template \
 dagger call -m secrets create-kubernetes-secret \
   --name my-secret --namespace default \
   --key-values "user=admin,password=s3cret" \
-  --age-public-key env:AGE_PUB \
+  --age-public-key env://AGE_PUB \
   export --path ./secret.enc.yaml
 
 # String-returning variant (manifest as stdout)
 dagger call -m secrets create-kubernetes-secret-string \
   --name my-secret --namespace default \
   --key-values "user=admin,password=s3cret" \
-  --age-public-key env:AGE_PUB
+  --age-public-key env://AGE_PUB
 ```
 
 Only `data`/`stringData` are encrypted (`--encrypted-regex`, default `^(data|stringData)$`), so `apiVersion`, `kind` and `metadata` stay readable and Flux's kustomize-controller can apply the Secret. With `--sops-config` the config's creation rule decides instead.
@@ -64,8 +64,8 @@ Only `data`/`stringData` are encrypted (`--encrypted-regex`, default `^(data|str
 ```bash
 # VALIDATE that an AGE private key matches a given AGE public key
 dagger call -m secrets validate-age-key-pair \
-  --sops-age-key env:SOPS_AGE_KEY \
-  --age-public-key env:AGE_PUB \
+  --sops-age-key env://SOPS_AGE_KEY \
+  --age-public-key env://AGE_PUB \
   --progress plain
 ```
 
@@ -158,11 +158,11 @@ file nor the central store.
 dagger call -m secrets generate-cluster-secrets \
   --cluster-profile clusters/labul/edge-01/cluster-secrets.yaml \
   --profile-dir profiles/secrets \
-  --master-age-key file:$HOME/.config/sops/age/master.txt \
+  --master-age-key file://$HOME/.config/sops/age/master.txt \
   --escrow-recipients age1... \
   --existing clusters/labul/edge-01/cluster-secrets \
   --sops-ref-dir . \
-  --vault-addr https://vault.example.com:8200 --vault-token env:VAULT_TOKEN \
+  --vault-addr https://vault.example.com:8200 --vault-token env://VAULT_TOKEN \
   --progress plain \
   export --path clusters/labul/edge-01/cluster-secrets --wipe
 ```
@@ -185,7 +185,7 @@ Hand the cluster key to `flux bootstrap`:
 ```bash
 dagger call -m secrets cluster-age-key \
   --existing clusters/labul/edge-01/cluster-secrets \
-  --master-age-key file:$HOME/.config/sops/age/master.txt \
+  --master-age-key file://$HOME/.config/sops/age/master.txt \
   plaintext
 ```
 

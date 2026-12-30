@@ -81,7 +81,7 @@ Stage image to another registry:
 ```bash
 dagger call -m kubernetes-microservice stage-image \
   --target-username robot$sthings+backstage \
-  --target-password env:REG_PASSWORD \
+  --target-password env://REG_PASSWORD \
   --source redis:latest \
   --target registry.example.com/sthings/redis:1.2.3 \
   --target-registry registry.example.com \

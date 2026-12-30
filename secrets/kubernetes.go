@@ -35,7 +35,7 @@ data:
 //	dagger call -m secrets create-kubernetes-secret \
 //	  --name my-secret --namespace default \
 //	  --key-values "user=admin,password=s3cret" \ # pragma: allowlist secret
-//	  --age-public-key env:AGE_PUB \
+//	  --age-public-key env://AGE_PUB \
 //	  export --path ./secret.enc.yaml
 func (m *Secrets) CreateKubernetesSecret(
 	ctx context.Context,

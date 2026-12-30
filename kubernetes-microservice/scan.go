@@ -18,7 +18,7 @@ func (m *KubernetesMicroservice) ScanImage(
 	// +optional
 	// +default="HIGH,CRITICAL"
 	severity string,
-	// renovate: datasource=docker depName=aquasec/trivy
+	// renovate: datasource=docker depName=ghcr.io/aquasecurity/trivy
 	// +optional
 	// +default="0.77.0"
 	trivyVersion string,
@@ -45,7 +45,7 @@ func (m *KubernetesMicroservice) ScanFilesystem(
 	// +optional
 	// +default="HIGH,CRITICAL"
 	severity string,
-	// renovate: datasource=docker depName=aquasec/trivy
+	// renovate: datasource=docker depName=ghcr.io/aquasecurity/trivy
 	// +optional
 	// +default="0.77.0"
 	trivyVersion string,

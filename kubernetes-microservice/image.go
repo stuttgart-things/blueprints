@@ -81,7 +81,7 @@ func (m *KubernetesMicroservice) BakeAndScanImage(
 	// +default="HIGH,CRITICAL"
 	scanSeverity string,
 	// Trivy version to use for scanning
-	// renovate: datasource=docker depName=aquasec/trivy
+	// renovate: datasource=docker depName=ghcr.io/aquasecurity/trivy
 	// +optional
 	// +default="0.77.0"
 	trivyVersion string,

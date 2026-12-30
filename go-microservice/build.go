@@ -95,8 +95,8 @@ func (m *GoMicroservice) RunBuildStage(
 					Variant:     variant,
 				})
 
-			// Force evaluation by getting directory ID
-			_, err := binDir.ID(ctx)
+			// Build now, so that the error and the duration are those of the build
+			_, err := binDir.Sync(ctx)
 			binaryBuildTime = time.Since(start)
 			return err
 		})

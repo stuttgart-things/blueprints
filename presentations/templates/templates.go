@@ -10,7 +10,7 @@ type TemplateDestination struct {
 }
 
 var hugoTomlTmpl = `baseURL = "{{ .BaseURL }}"
-languageCode = "{{ .LanguageCode }}"
+locale = "{{ .LanguageCode }}"
 title = "{{ .Title }}"
 theme = [{{ range $i, $t := .Themes }}{{ if $i }}, {{ end }}"{{ $t }}"{{ end }}]
 

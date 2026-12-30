@@ -6,6 +6,11 @@ import (
 	"strings"
 )
 
+// InstallCustomResourceDefinitions applies CRDs from kustomize sources and URLs.
+//
+// Never cached, because a cached call would not change the cluster.
+//
+// +cache="never"
 func (m *KubernetesDeployment) InstallCustomResourceDefinitions(
 	ctx context.Context,
 	// +optional

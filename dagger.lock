@@ -24,6 +24,8 @@
 ["","git-latest",["github.com/stuttgart-things/dagger",["tagPrefix","kubernetes"],["version","v0.142.1"]],"refs/tags/v0.142.1"]
 ["","git-latest",["github.com/stuttgart-things/dagger",["tagPrefix","kubernetes"],["version","v1.0.0"]],"refs/tags/v1.0.0"]
 ["","git-latest",["github.com/stuttgart-things/dagger",["tagPrefix","linting"],["version","v1.0.0"]],"refs/tags/v1.0.0"]
+["","git-latest",["github.com/stuttgart-things/dagger",["tagPrefix","packer"],["version","v0.142.1"]],"refs/tags/v0.142.1"]
+["","git-latest",["github.com/stuttgart-things/dagger",["tagPrefix","packer"],["version","v1.0.0"]],"refs/tags/v1.0.0"]
 ["","git-latest",["github.com/stuttgart-things/dagger",["tagPrefix","sops"],["version","v0.142.1"]],"refs/tags/v0.142.1"]
 ["","git-latest",["github.com/stuttgart-things/dagger",["tagPrefix","sops"],["version","v1.0.0"]],"refs/tags/v1.0.0"]
 ["","git-latest",["github.com/stuttgart-things/dagger",["tagPrefix","templating"],["version","v0.142.1"]],"refs/tags/v0.142.1"]

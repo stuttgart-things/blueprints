@@ -12,6 +12,8 @@ import (
 // RenderBuildConfig renders templates by merging multiple YAML variable files
 // (environment + OS + build overrides) into a single context. Later files
 // override earlier ones. Returns a directory with rendered files.
+//
+// +cache="session"
 func (m *Vmtemplate) RenderBuildConfig(
 	ctx context.Context,
 	// Directory containing the template files (.tmpl)
@@ -92,7 +94,10 @@ func (m *Vmtemplate) RenderBuildConfig(
 }
 
 // RenderAndCommit renders templates and optionally commits the result to a
-// GitHub branch with an optional pull request.
+// GitHub branch with an optional pull request. With createBranch, a branch that
+// exists already is reset to its base.
+//
+// +cache="session"
 func (m *Vmtemplate) RenderAndCommit(
 	ctx context.Context,
 	// Directory containing packer template files (.tmpl)
@@ -205,9 +210,9 @@ func (m *Vmtemplate) RenderAndCommit(
 
 	if createBranch {
 		fmt.Printf("CREATING BRANCH %s FROM %s\n", branchName, baseBranch)
-		if _, err := dag.Git().CreateGithubBranch(
+		if _, err := dag.Git().CreateGitHubBranch(
 			ctx, repository, branchName, token,
-			dagger.GitCreateGithubBranchOpts{BaseBranch: baseBranch},
+			dagger.GitCreateGitHubBranchOpts{BaseBranch: baseBranch, IfExists: "reset"},
 		); err != nil {
 			return outputDir, fmt.Errorf("creating branch failed: %w", err)
 		}
@@ -221,7 +226,7 @@ func (m *Vmtemplate) RenderAndCommit(
 		}
 
 		fmt.Printf("COMMITTING ALL FILES TO %s/%s\n", branchName, packerDestinationPath)
-		if _, err := dag.Git().AddFolderToGithubBranch(
+		if _, err := dag.Git().AddFolderToGitHubBranch(
 			ctx, repository, branchName, commitMessage, token,
 			commitDir, packerDestinationPath,
 		); err != nil {
@@ -231,9 +236,9 @@ func (m *Vmtemplate) RenderAndCommit(
 
 	if createPullRequest {
 		fmt.Printf("CREATING PULL REQUEST: %s\n", pullRequestTitle)
-		prUrl, err := dag.Git().CreateGithubPullRequest(
+		prUrl, err := dag.Git().CreateGitHubPullRequest(
 			ctx, repository, branchName, pullRequestTitle, pullRequestBody, token,
-			dagger.GitCreateGithubPullRequestOpts{BaseBranch: baseBranch},
+			dagger.GitCreateGitHubPullRequestOpts{BaseBranch: baseBranch},
 		)
 		if err != nil {
 			return outputDir, fmt.Errorf("creating pull request failed: %w", err)

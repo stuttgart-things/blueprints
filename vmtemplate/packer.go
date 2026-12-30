@@ -5,6 +5,10 @@ import (
 	"dagger/vmtemplate/internal/dagger"
 )
 
+// Bake builds a template with Packer and returns its name in vSphere. The name is
+// empty if nothing was built, or not for vSphere.
+//
+// +cache="never"
 func (m *Vmtemplate) Bake(
 	ctx context.Context,
 	packerConfigDir *dagger.Directory,
@@ -34,7 +38,7 @@ func (m *Vmtemplate) Bake(
 	// +optional
 	vaultToken *dagger.Secret,
 ) (string, error) {
-	logFile, error := dag.Packer().
+	logFile, err := dag.Packer().
 		Bake(
 			ctx,
 			packerConfig,
@@ -49,12 +53,10 @@ func (m *Vmtemplate) Bake(
 				VaultToken:    vaultToken,
 			})
 
-	if error != nil {
-		return "", error
+	if err != nil {
+		return "", err
 	}
 
 	// EXTRACT THE VM TEMPLATE NAME FROM THE LOG FILE
-	vmTemplateName := ExtractTemplateName(logFile)
-
-	return vmTemplateName, error
+	return ExtractTemplateName(logFile), nil
 }

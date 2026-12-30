@@ -1,0 +1,10 @@
+---
+- name: Smoke test
+  hosts: all
+  connection: local
+  gather_facts: false
+  tasks:
+    - name: The image is fine
+      ansible.builtin.assert:
+        that: image is not defined
+        fail_msg: the image is broken

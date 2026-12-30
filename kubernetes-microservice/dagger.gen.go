@@ -726,7 +726,7 @@ func invoke(ctx context.Context, parentJSON []byte, parentName string, fnName st
 							WithArg("dockerfile", dag.TypeDef().WithKind(dagger.TypeDefKindStringKind).WithOptional(true), dagger.FunctionWithArgOpts{Description: "The Dockerfile path", SourceMap: dag.SourceMap("image.go", 75, 2), DefaultValue: dagger.JSON("\"Dockerfile\"")}).
 							WithArg("withDirectories", dag.TypeDef().WithListOf(dag.TypeDef().WithObject("Directory")).WithOptional(true), dagger.FunctionWithArgOpts{Description: "Set extra directories", SourceMap: dag.SourceMap("image.go", 78, 2)}).
 							WithArg("scanSeverity", dag.TypeDef().WithKind(dagger.TypeDefKindStringKind).WithOptional(true), dagger.FunctionWithArgOpts{Description: "Severity levels to scan for", SourceMap: dag.SourceMap("image.go", 82, 2), DefaultValue: dagger.JSON("\"HIGH,CRITICAL\"")}).
-							WithArg("trivyVersion", dag.TypeDef().WithKind(dagger.TypeDefKindStringKind).WithOptional(true), dagger.FunctionWithArgOpts{Description: "Trivy version to use for scanning\nrenovate: datasource=docker depName=aquasec/trivy", SourceMap: dag.SourceMap("image.go", 87, 2), DefaultValue: dagger.JSON("\"0.77.0\"")})).
+							WithArg("trivyVersion", dag.TypeDef().WithKind(dagger.TypeDefKindStringKind).WithOptional(true), dagger.FunctionWithArgOpts{Description: "Trivy version to use for scanning\nrenovate: datasource=docker depName=ghcr.io/aquasecurity/trivy", SourceMap: dag.SourceMap("image.go", 87, 2), DefaultValue: dagger.JSON("\"0.77.0\"")})).
 					WithFunction(
 						dag.Function("BakeImage",
 							dag.TypeDef().WithKind(dagger.TypeDefKindStringKind)).
@@ -784,7 +784,7 @@ func invoke(ctx context.Context, parentJSON []byte, parentName string, fnName st
 							WithArg("pathToDockerfile", dag.TypeDef().WithKind(dagger.TypeDefKindStringKind).WithOptional(true), dagger.FunctionWithArgOpts{SourceMap: dag.SourceMap("static-stage.go", 39, 2), DefaultValue: dagger.JSON("\"\"")}).
 							WithArg("nameDockerfile", dag.TypeDef().WithKind(dagger.TypeDefKindStringKind).WithOptional(true), dagger.FunctionWithArgOpts{SourceMap: dag.SourceMap("static-stage.go", 42, 2), DefaultValue: dagger.JSON("\"Dockerfile\"")}).
 							WithArg("severity", dag.TypeDef().WithKind(dagger.TypeDefKindStringKind).WithOptional(true), dagger.FunctionWithArgOpts{SourceMap: dag.SourceMap("static-stage.go", 45, 2), DefaultValue: dagger.JSON("\"HIGH,CRITICAL\"")}).
-							WithArg("trivyVersion", dag.TypeDef().WithKind(dagger.TypeDefKindStringKind).WithOptional(true), dagger.FunctionWithArgOpts{Description: "renovate: datasource=docker depName=aquasec/trivy", SourceMap: dag.SourceMap("static-stage.go", 49, 2), DefaultValue: dagger.JSON("\"0.77.0\"")}).
+							WithArg("trivyVersion", dag.TypeDef().WithKind(dagger.TypeDefKindStringKind).WithOptional(true), dagger.FunctionWithArgOpts{Description: "renovate: datasource=docker depName=ghcr.io/aquasecurity/trivy", SourceMap: dag.SourceMap("static-stage.go", 49, 2), DefaultValue: dagger.JSON("\"0.77.0\"")}).
 							WithArg("threshold", dag.TypeDef().WithKind(dagger.TypeDefKindStringKind).WithOptional(true), dagger.FunctionWithArgOpts{Description: "The failure threshold", SourceMap: dag.SourceMap("static-stage.go", 52, 2)})).
 					WithFunction(
 						dag.Function("ScanFilesystem",
@@ -794,7 +794,7 @@ func invoke(ctx context.Context, parentJSON []byte, parentName string, fnName st
 							WithSourceMap(dag.SourceMap("scan.go", 42, 1)).
 							WithArg("src", dag.TypeDef().WithObject("Directory"), dagger.FunctionWithArgOpts{SourceMap: dag.SourceMap("scan.go", 44, 2)}).
 							WithArg("severity", dag.TypeDef().WithKind(dagger.TypeDefKindStringKind).WithOptional(true), dagger.FunctionWithArgOpts{SourceMap: dag.SourceMap("scan.go", 47, 2), DefaultValue: dagger.JSON("\"HIGH,CRITICAL\"")}).
-							WithArg("trivyVersion", dag.TypeDef().WithKind(dagger.TypeDefKindStringKind).WithOptional(true), dagger.FunctionWithArgOpts{Description: "renovate: datasource=docker depName=aquasec/trivy", SourceMap: dag.SourceMap("scan.go", 51, 2), DefaultValue: dagger.JSON("\"0.77.0\"")})).
+							WithArg("trivyVersion", dag.TypeDef().WithKind(dagger.TypeDefKindStringKind).WithOptional(true), dagger.FunctionWithArgOpts{Description: "renovate: datasource=docker depName=ghcr.io/aquasecurity/trivy", SourceMap: dag.SourceMap("scan.go", 51, 2), DefaultValue: dagger.JSON("\"0.77.0\"")})).
 					WithFunction(
 						dag.Function("ScanImage",
 							dag.TypeDef().WithObject("File")).
@@ -805,7 +805,7 @@ func invoke(ctx context.Context, parentJSON []byte, parentName string, fnName st
 							WithArg("registryUser", dag.TypeDef().WithObject("Secret").WithOptional(true), dagger.FunctionWithArgOpts{SourceMap: dag.SourceMap("scan.go", 15, 2)}).
 							WithArg("registryPassword", dag.TypeDef().WithObject("Secret").WithOptional(true), dagger.FunctionWithArgOpts{SourceMap: dag.SourceMap("scan.go", 17, 2)}).
 							WithArg("severity", dag.TypeDef().WithKind(dagger.TypeDefKindStringKind).WithOptional(true), dagger.FunctionWithArgOpts{SourceMap: dag.SourceMap("scan.go", 20, 2), DefaultValue: dagger.JSON("\"HIGH,CRITICAL\"")}).
-							WithArg("trivyVersion", dag.TypeDef().WithKind(dagger.TypeDefKindStringKind).WithOptional(true), dagger.FunctionWithArgOpts{Description: "renovate: datasource=docker depName=aquasec/trivy", SourceMap: dag.SourceMap("scan.go", 24, 2), DefaultValue: dagger.JSON("\"0.77.0\"")})).
+							WithArg("trivyVersion", dag.TypeDef().WithKind(dagger.TypeDefKindStringKind).WithOptional(true), dagger.FunctionWithArgOpts{Description: "renovate: datasource=docker depName=ghcr.io/aquasecurity/trivy", SourceMap: dag.SourceMap("scan.go", 24, 2), DefaultValue: dagger.JSON("\"0.77.0\"")})).
 					WithFunction(
 						dag.Function("StageImage",
 							dag.TypeDef().WithKind(dagger.TypeDefKindStringKind)).

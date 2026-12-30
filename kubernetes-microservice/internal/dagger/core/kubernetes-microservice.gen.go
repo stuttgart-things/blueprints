@@ -84,7 +84,7 @@ type KubernetesMicroserviceBakeAndScanImageOpts struct {
 	// Default: "HIGH,CRITICAL"
 	ScanSeverity string
 	// Trivy version to use for scanning
-	// renovate: datasource=docker depName=aquasec/trivy
+	// renovate: datasource=docker depName=ghcr.io/aquasecurity/trivy
 	//
 	// Default: "0.77.0"
 	TrivyVersion string
@@ -365,7 +365,7 @@ type KubernetesMicroserviceRunStaticStageOpts struct {
 
 	// Default: "HIGH,CRITICAL"
 	Severity string
-	// renovate: datasource=docker depName=aquasec/trivy
+	// renovate: datasource=docker depName=ghcr.io/aquasecurity/trivy
 	//
 	// Default: "0.77.0"
 	TrivyVersion string
@@ -411,7 +411,7 @@ type KubernetesMicroserviceScanFilesystemOpts struct {
 
 	// Default: "HIGH,CRITICAL"
 	Severity string
-	// renovate: datasource=docker depName=aquasec/trivy
+	// renovate: datasource=docker depName=ghcr.io/aquasecurity/trivy
 	//
 	// Default: "0.77.0"
 	TrivyVersion string
@@ -446,7 +446,7 @@ type KubernetesMicroserviceScanImageOpts struct {
 
 	// Default: "HIGH,CRITICAL"
 	Severity string
-	// renovate: datasource=docker depName=aquasec/trivy
+	// renovate: datasource=docker depName=ghcr.io/aquasecurity/trivy
 	//
 	// Default: "0.77.0"
 	TrivyVersion string

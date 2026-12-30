@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
-	"os"
 	"strings"
 	"text/template"
 
@@ -153,28 +152,7 @@ func CreateClusterAnsibleInventory(terraformVMOutput string) (string, error) {
 		return "", fmt.Errorf("FAILED TO PARSE IPS FROM TERRAFORM OUTPUT: %w", err)
 	}
 
-	var hosts []Host
-	for _, ip := range ips {
-		hosts = append(hosts, Host{FQDN: ip})
-	}
-
-	data := TemplateData{Hosts: hosts}
-
-	tmpl, err := template.New("inventory").Parse(clusterTemplate)
-	if err != nil {
-		panic(err)
-	}
-
-	if err := tmpl.Execute(os.Stdout, data); err != nil {
-		panic(err)
-	}
-
-	var buf bytes.Buffer
-	if err := tmpl.Execute(&buf, data); err != nil {
-		return "", fmt.Errorf("failed to execute template: %w", err)
-	}
-
-	return buf.String(), nil
+	return CreateClusterAnsibleInventoryFromHosts(strings.Join(ips, ","))
 }
 
 // CreateClusterAnsibleInventoryFromHosts converts comma-separated hosts to cluster inventory

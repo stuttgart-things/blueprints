@@ -162,7 +162,7 @@ jobs:
       # to grandfather in, and a clean gate is worth more than a lenient one.
       - name: golangci-lint
         if: hashFiles(format('{0}/dagger-module.toml', matrix.module)) != ''
-        uses: golangci/golangci-lint-action@v9
+        uses: golangci/golangci-lint-action@v10
         with:
           version: v2.15.0
           working-directory: ${{ matrix.module }}

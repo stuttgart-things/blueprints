@@ -10,7 +10,7 @@ import (
 // hugoVersion is a tag of ghcr.io/gohugoio/hugo without the leading v.
 //
 // renovate: datasource=github-releases depName=gohugoio/hugo extractVersion=^v(?<version>.*)$
-const hugoVersion = "0.173.1"
+const hugoVersion = "0.174.0"
 
 // Serve runs the Hugo development server for a presentation. The content has to
 // include the hugo.toml.

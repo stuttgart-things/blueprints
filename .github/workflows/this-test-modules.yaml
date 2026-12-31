@@ -164,7 +164,7 @@ jobs:
         if: hashFiles(format('{0}/dagger-module.toml', matrix.module)) != ''
         uses: golangci/golangci-lint-action@v9
         with:
-          version: v2.15.0
+          version: v2.16.0
           working-directory: ${{ matrix.module }}
           args: --config=${{ github.workspace }}/.golangci.yml
 
